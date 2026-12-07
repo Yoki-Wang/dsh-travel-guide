@@ -91,7 +91,8 @@ locale/*.json        插件管理器里的标题与描述
 docs/DETAIL.md       插件详情页文档
 examples/sample-trip.json  完整示例行程（载入示例与导入 JSON 都用它）
 scripts/render-check.mjs    渲染冒烟测试：任何组件白屏都会让它失败
-.github/workflows/check.yml  推送时的语法、清单与渲染检查
+scripts/secret-scan.mjs     扫描被跟踪文件里的 token 形态字符串，命中即失败
+.github/workflows/check.yml  推送时的语法、清单、渲染与密钥检查
 ```
 
 ## 示例行程

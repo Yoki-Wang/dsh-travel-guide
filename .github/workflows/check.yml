@@ -19,6 +19,8 @@ jobs:
           done
       - name: Render smoke test
         run: node scripts/render-check.mjs
+      - name: Secret scan
+        run: node scripts/secret-scan.mjs
       - name: JSON and manifest shape
         run: |
           node -e "

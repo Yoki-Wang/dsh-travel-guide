@@ -95,7 +95,8 @@ locale/*.json         Plugin title and description for Plugin Manager
 docs/DETAIL.md        The bundle's detail document
 examples/sample-trip.json  A complete generated trip used by 载入示例 and 导入 JSON
 scripts/render-check.mjs  Render smoke test: fails if any component leaves the panel blank
-.github/workflows/check.yml  Syntax, manifest and render checks for pushes
+scripts/secret-scan.mjs  Fails when a tracked file contains a token-shaped string
+.github/workflows/check.yml  Syntax, manifest, render and secret checks for pushes
 ```
 
 ## Sample trip
