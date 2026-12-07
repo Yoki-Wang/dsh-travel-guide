@@ -1,0 +1,33 @@
+name: check
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  syntax:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: JavaScript syntax
+        run: |
+          for file in index.js client.js lib/*.js; do
+            node --check "$file"
+          done
+      - name: Render smoke test
+        run: node scripts/render-check.mjs
+      - name: JSON and manifest shape
+        run: |
+          node -e "
+            const fs = require('fs');
+            const pkg = JSON.parse(fs.readFileSync('package.json', 'utf8'));
+            for (const file of ['locale/zh.json', 'locale/en.json', 'examples/sample-trip.json']) {
+              JSON.parse(fs.readFileSync(file, 'utf8'));
+            }
+            if (!pkg.dsh || !pkg.dsh.bundle || !pkg.dsh.client) throw new Error('dsh manifest missing');
+            if (!pkg.exports['.'] || !pkg.exports['./client']) throw new Error('exports missing');
+            console.log('manifest ok', pkg.name, pkg.version);
+          "
