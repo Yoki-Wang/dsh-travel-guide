@@ -1,33 +1,47 @@
 {
-  "version": 1,
-  "step": 5,
-  "brief": {
-    "destination": "川西大环线",
-    "origin": "成都",
-    "startDate": "2026-12-20",
+  "stage": "summary",
+  "basic": {
+    "from": "成都",
+    "to": "川西大环线",
+    "start": "2026-12-20",
+    "end": "2026-12-24",
+    "days": 5,
+    "rangeMode": false,
     "daysMin": 5,
     "daysMax": 5,
-    "peopleTotal": 2,
-    "peopleMale": 1,
-    "peopleFemale": 1,
+    "male": 1,
+    "female": 1,
+    "child": 0,
     "couples": 1,
-    "transport": "self-drive",
-    "fuel": "gas",
+    "roomType": "双床房",
+    "big": "drive",
+    "small": "drive",
+    "carOwn": "own",
+    "car": "fuel",
     "evRange": 450,
-    "camping": "none",
-    "lodgingStars": 3,
-    "lodgingPrice": 400,
-    "lodgingPriority": "stars",
-    "budget": 4000,
-    "extra": "不想太赶，想拍日照金山",
-    "oneTime": {
+    "fuelRange": 700,
+    "camp": "none",
+    "campMin": 0,
+    "campMax": 0,
+    "campRun": 1,
+    "campPref": "base",
+    "freeHighway": false,
+    "star": 3,
+    "priceCap": 400,
+    "priceCapAuto": false,
+    "conflict": "star",
+    "ages": [
+      "middle"
+    ],
+    "intensity": "balanced",
+    "photo": false,
+    "dis": {
       "underwear": true,
       "socks": true,
       "wipes": true,
       "mattress": false
     },
-    "crowd": "worker",
-    "intensity": "balanced"
+    "other": "不想太赶，想拍日照金山"
   },
   "title": "川西环线 · 5 天自驾（康定—新都桥—丹巴—四姑娘山）",
   "plans": [
@@ -880,7 +894,7 @@
       }
     ]
   },
-  "packingChecked": {},
-  "briefKey": "",
-  "updatedAt": "2026-12-07T15:48:14.743Z"
+  "checked": {},
+  "chat": [],
+  "updatedAt": "2026-12-08T17:54:21.996Z"
 }

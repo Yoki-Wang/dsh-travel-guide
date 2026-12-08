@@ -18,18 +18,21 @@ Travel advice on the internet is either an endless vlog recap or a list of "must
 
 | Step | What you get |
 | --- | --- |
-| 1. Brief | Destination, dates, day range, headcount with a male/female split (so room counts are right), self-drive or public transport, EV range or fuel car, camping or sleeping in the car, lodging stars versus a price ceiling, per-person budget, **who is travelling** (students / workers / seniors) and **how hard the trip should be** (relaxed / balanced / packed), and the small stuff: disposable underwear, socks, alcohol wipes, a disposable mattress. Only the destination is required. |
-| 2. Skeleton | One plan for a fixed day count, two for a range (tighter vs. more comfortable). Per-leg distance, driving time, the highest overnight altitude, the town you sleep in, and warnings that actually matter: seasonal closures, permits, altitude, holiday traffic. It also calls out when the route breaks your intensity cap. |
-| 3. Days | One card per day: departure time with a reason, the day's weather, the overnight altitude, the least-detour transport with its cost and charging stops, attractions with ticket prices and visit length, restaurants with per-person cost, lodging with room count and why it is there, what to carry that day, and a running day cost. Every row is editable; lock a day to protect it from batch regeneration; confirm a day when it reads right. |
-| 4. Packing | A grouped checklist plus the disposable items computed from your own choices (`days × people`). Checkboxes survive a reload. |
-| 5. Summary | Total and per-person cost against your budget, a travel-reminder block (crowd, intensity, every night above 2500 m), a day-by-day table, and a print sheet. |
+| 1. 基础信息 | One page, four groups. **Where and when**: origin, destination, start/end date, exact days or a range. **Who and how you sleep**: men / women / children, couples, room count computed the PRD way (couples get their own room, same-sex pairs share). **How you go**: big transport (local / drive / flight / train), local transport (public / public+taxi / drive / charter), car fuel or EV range, camping nights and site preference, free-highway toggle. **Where you stay and who is travelling**: star rating and price ceiling with a priority switch, multi-select ages (senior / middle / youth / child), intensity, photo shoot, disposable items, free text. Only the destination is required. |
+| 2. Skeleton | One plan for a fixed day count, two for a range. Per-leg distance, driving time, highest overnight altitude, the town you sleep in, warnings, and a call-out when a leg breaks your intensity cap or a senior night sits above 2500 m. |
+| 3. Days | A ticket per day: departure time with a reason, weather, overnight altitude, transport with cost, attractions with ticket prices and visit length, meals with per-person cost, lodging with room count and why, what to carry, and a running day cost. Every line is editable; lock a day to protect it; confirm when it reads right. A timeline rail on the left shows each day's state. |
+| 4. Packing | A grouped checklist plus the disposable items computed from your own choices (`days × people`). Checked state survives a reload, and the line strikes through as you tick. |
+| 5. Summary | Total and per-person budget by category, travel reminders (ages, intensity, every night above 2500 m), a day-by-day table, and a print button that opens an A4 road book. |
 
 ### Crowd and intensity change the answers
 
-- **大学生 / 年轻人** — student tickets, hostels or budget hotels, public transport or carpooling, cheap local food; early starts are fine.
-- **上班族** — fewer hotel changes and no detours, a schedule that fits a leave request, Friday-night or Saturday-morning departure, Sunday return.
-- **中老年** — daily driving capped at 250 km, no night driving, no consecutive nights above 2500 m, elevator and heating in the hotel, light food, short stays at altitude. A day above 2500 m gets a dedicated warning: symptoms, what to do that night, when to descend, and the nearest hospital.
-- **松弛 / 适中 / 紧凑** — sets the daily distance ceiling (250 / 350 / 450 km), spots per day, and departure time. When the crowd and the intensity disagree, the crowd wins, and the page says so.
+- **老年 / 中年 / 青年 / 小孩** are multi-select; including 老年 caps the daily drive at 250 km, forbids late driving, and turns every night above 2500 m into a warning block with symptoms, what to do that night, and when to descend.
+- **青年** biases toward student tickets, hostels and public transport; **小孩** lowers the default intensity; **上班族** keeps the itinerary inside a leave request.
+- **休闲游 / 可紧可松 / 特种兵旅行** sets the daily distance and driving ceiling and the number of stops. When the ages and the intensity disagree, the ages win, and the page says which rule it applied.
+
+### Look and feel
+
+Monochrome and quiet, after the Tencent Hunyuan site: `#f9f9f9` paper, `#1a1a1a` ink, hairline borders, Inter / PingFang, tabular numbers. The only decorations are functional — the road-style progress rail, the ticket notches and `DAY 03` badge on each day, the confirmed stamp, and the 200 ms strike-through when you tick a packing item. All motion respects `prefers-reduced-motion`.
 
 ## Install
 

@@ -1,6 +1,6 @@
 {
   "name": "dsh-travel-guide",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
   "description": "即刻出发 — turn a trip into an executable day-by-day itinerary inside DeepSeek Harness.",

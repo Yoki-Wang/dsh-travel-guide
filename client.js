@@ -7,22 +7,14 @@ window.__ModuleLoader__.load({
 
     const PANEL = 'travel-guide'
     const API = '/travel-guide/api'
-    const STORE_KEY = 'dsh-travel-guide/trip/v1'
-    const STEP_LABELS = ['基础信息', '路线骨架', '逐日确认', '出门清单', '总览打印']
+    const STORE_KEY = 'dsh-travel-guide/trip/v2'
+    const STEPS = ['基本信息', '路线骨架', '逐日确认', '出门清单', '总览打印']
 
     // ---------------------------------------------------------------- utils
 
-    function pad2(value) {
-      return String(value).padStart(2, '0')
-    }
-
-    function toISO(date) {
-      return `${date.getFullYear()}-${pad2(date.getMonth() + 1)}-${pad2(date.getDate())}`
-    }
-
-    function todayISO() {
-      return toISO(new Date())
-    }
+    const pad2 = (value) => String(value).padStart(2, '0')
+    const toISO = (date) => `${date.getFullYear()}-${pad2(date.getMonth() + 1)}-${pad2(date.getDate())}`
+    const todayISO = () => toISO(new Date())
 
     function addDays(iso, count) {
       const parts = String(iso || todayISO()).split('-').map(Number)
@@ -31,80 +23,89 @@ window.__ModuleLoader__.load({
       return toISO(date)
     }
 
+    function diffDays(a, b) {
+      const first = Date.parse(`${a}T00:00:00`)
+      const second = Date.parse(`${b}T00:00:00`)
+      if (!Number.isFinite(first) || !Number.isFinite(second)) return 0
+      return Math.round((second - first) / 86400000)
+    }
+
     function weekdayCN(iso) {
       const parts = String(iso || '').split('-').map(Number)
       if (parts.length !== 3) return ''
-      const names = ['周日', '周一', '周二', '周三', '周四', '周五', '周六']
-      return names[new Date(parts[0], parts[1] - 1, parts[2]).getDay()] || ''
+      return ['周日', '周一', '周二', '周三', '周四', '周五', '周六'][new Date(parts[0], parts[1] - 1, parts[2]).getDay()] || ''
     }
 
-    function prettyDate(iso) {
+    function cnDate(iso) {
       const parts = String(iso || '').split('-').map(Number)
       if (parts.length !== 3) return iso || ''
-      return `${parts[1]} 月 ${parts[2]} 日 ${weekdayCN(iso)}`
+      return `${parts[1]} 月 ${parts[2]} 日`
     }
 
-    function num(value, fallback = 0) {
+    const num = (value, fallback = 0) => {
       const parsed = typeof value === 'number' ? value : Number.parseFloat(String(value ?? ''))
       return Number.isFinite(parsed) ? parsed : fallback
     }
 
-    function money(value) {
-      return `¥${Math.round(num(value)).toLocaleString('zh-CN')}`
+    const money = (value) => `¥${Math.round(num(value)).toLocaleString('zh-CN')}`
+
+    function escapeHtml(value) {
+      return String(value ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
     }
 
-    function roomCount(brief) {
-      const couples = Math.min(num(brief.couples, 0), Math.floor(num(brief.peopleTotal, 2) / 2))
-      const rest = Math.max(0, num(brief.peopleTotal, 2) - couples * 2)
-      return Math.max(1, couples + Math.ceil(rest / 2))
+    function messageOf(error) {
+      return error instanceof Error ? error.message : String(error)
     }
 
-    function dayDate(brief, index) {
-      return addDays(brief.startDate, index - 1)
-    }
+    // ---------------------------------------------------------------- model
 
-    function dayCost(day, brief) {
-      const people = Math.max(1, num(brief.peopleTotal, 2))
-      const transport = num(day?.transport?.cost) + num(day?.transport?.tolls)
-      const tickets = (day?.stops || []).reduce((sum, stop) => sum + num(stop.ticket) * people, 0)
-      const food = (day?.food || []).reduce((sum, meal) => sum + num(meal.perPerson) * people, 0)
-      const stay = day?.stay?.sameAsPrevious
-        ? 0
-        : num(day?.stay?.pricePerRoom) * Math.max(1, num(day?.stay?.rooms, roomCount(brief))) * Math.max(0, num(day?.stay?.nights, 1))
-      return { transport, tickets, food, stay, total: transport + tickets + food + stay }
-    }
-
-    function emptyBrief() {
+    function defaultBasic() {
       return {
-        destination: '',
-        origin: '',
-        startDate: addDays(todayISO(), 10),
-        daysMin: 6,
-        daysMax: 8,
-        peopleTotal: 2,
-        peopleMale: 1,
-        peopleFemale: 1,
+        from: '',
+        to: '',
+        start: todayISO(),
+        end: addDays(todayISO(), 2),
+        days: 3,
+        rangeMode: false,
+        daysMin: 3,
+        daysMax: 5,
+        male: 1,
+        female: 1,
+        child: 0,
         couples: 0,
-        transport: 'self-drive',
-        fuel: 'gas',
-        evRange: 450,
-        camping: 'none',
-        lodgingStars: 3,
-        lodgingPrice: 400,
-        lodgingPriority: 'stars',
-        budget: 4000,
-        crowd: 'worker',
+        roomType: '双床房',
+        big: 'local',
+        small: 'public',
+        carOwn: 'own',
+        car: 'fuel',
+        evRange: 500,
+        fuelRange: 700,
+        camp: 'none',
+        campMin: 0,
+        campMax: 0,
+        campRun: 1,
+        campPref: 'base',
+        freeHighway: false,
+        star: 0,
+        priceCap: 0,
+        priceCapAuto: true,
+        conflict: 'price',
+        ages: ['middle'],
         intensity: 'balanced',
-        extra: '',
-        oneTime: { underwear: true, socks: true, wipes: true, mattress: false },
+        photo: false,
+        dis: { underwear: false, socks: false, wipes: false, mattress: false },
+        other: '',
       }
     }
 
-    function emptyDoc() {
+    function emptyTrip() {
       return {
-        version: 1,
-        step: 1,
-        brief: emptyBrief(),
+        stage: 'land',
+        basic: defaultBasic(),
         title: '',
         plans: [],
         planIndex: null,
@@ -113,170 +114,152 @@ window.__ModuleLoader__.load({
         locks: {},
         confirmed: {},
         packing: null,
-        packingChecked: {},
+        checked: {},
+        chat: [],
         updatedAt: '',
       }
     }
 
-    function sanitizeDay(day, index) {
-      if (!day || typeof day !== 'object') return null
-      const transport = day.transport && typeof day.transport === 'object' ? day.transport : {}
-      const stay = day.stay && typeof day.stay === 'object' ? day.stay : {}
-      return {
-        ...day,
-        day: num(day.day, index),
-        title: typeof day.title === 'string' ? day.title : `第 ${index} 天`,
-        city: typeof day.city === 'string' ? day.city : '',
-        lat: day.lat == null || day.lat === '' || !Number.isFinite(Number(day.lat)) ? null : Number(day.lat),
-        lon: day.lon == null || day.lon === '' || !Number.isFinite(Number(day.lon)) ? null : Number(day.lon),
-        altitude: Number.isFinite(Number(day.altitude)) && Number(day.altitude) > 0 ? Math.round(Number(day.altitude)) : null,
-        departure: { time: String(day.departure?.time ?? ''), reason: String(day.departure?.reason ?? '') },
-        transport: {
-          ...transport,
-          mode: String(transport.mode ?? ''),
-          detail: String(transport.detail ?? ''),
-          km: num(transport.km),
-          hours: num(transport.hours),
-          cost: num(transport.cost),
-          tolls: num(transport.tolls),
-          estimate: transport.estimate !== false,
-          charging: Array.isArray(transport.charging)
-            ? transport.charging.filter((stop) => stop && typeof stop === 'object')
-            : [],
-        },
-        stops: Array.isArray(day.stops) ? day.stops.filter((stop) => stop && typeof stop === 'object') : [],
-        food: Array.isArray(day.food) ? day.food.filter((meal) => meal && typeof meal === 'object') : [],
-        stay: {
-          ...stay,
-          name: String(stay.name ?? ''),
-          city: String(stay.city ?? ''),
-          pricePerRoom: num(stay.pricePerRoom),
-          rooms: Math.max(1, num(stay.rooms, 1)),
-          nights: num(stay.nights, 1),
-          reason: String(stay.reason ?? ''),
-          estimate: stay.estimate !== false,
-          sameAsPrevious: stay.sameAsPrevious === true,
-        },
-        packing: Array.isArray(day.packing) ? day.packing.filter((item) => typeof item === 'string') : [],
-        tips: Array.isArray(day.tips) ? day.tips.filter((item) => typeof item === 'string') : [],
-        cost: {
-          transport: num(day.cost?.transport),
-          tickets: num(day.cost?.tickets),
-          food: num(day.cost?.food),
-          stay: num(day.cost?.stay),
-          other: num(day.cost?.other),
-        },
+    const people = (basic) => Math.max(1, num(basic.male) + num(basic.female) + num(basic.child))
+    const nightCount = (basic) => Math.max(1, dayCount(basic) - 1)
+
+    function dayCount(basic) {
+      if (basic.rangeMode) {
+        return Math.max(1, Math.round(num(basic.daysMax, 5)))
       }
+      return Math.max(1, Math.round(num(basic.days, 3)))
     }
 
-    function sanitizeDoc(parsed) {
-      const base = emptyDoc()
-      const plans = Array.isArray(parsed.plans)
-        ? parsed.plans
-          .filter((entry) => entry && typeof entry === 'object' && Array.isArray(entry.route) && entry.route.length > 0)
-          .map((entry) => {
-            const seen = new Set()
-            const route = []
-            entry.route.forEach((leg, index) => {
-              if (!leg || typeof leg !== 'object') return
-              const day = Math.max(1, Math.round(Number(leg.day) || index + 1))
-              if (seen.has(day)) return
-              seen.add(day)
-              route.push({ ...leg, day })
-            })
-            route.sort((left, right) => left.day - right.day)
-            return {
-              label: typeof entry.label === 'string' && entry.label ? entry.label : `${route.length} 天`,
-              days: route.length,
-              totalKm: route.reduce((sum, leg) => sum + num(leg.km), 0),
-              maxAltitude: num(entry.maxAltitude),
-              summary: typeof entry.summary === 'string' ? entry.summary : '',
-              route,
-              warnings: Array.isArray(entry.warnings) ? entry.warnings.filter((warning) => typeof warning === 'string') : [],
-            }
-          })
-          .filter((plan) => plan.route.length > 0)
-        : []
-      const days = {}
-      const rawDays = parsed.days && typeof parsed.days === 'object' ? parsed.days : {}
-      Object.keys(rawDays).forEach((key) => {
-        const index = Number(key)
-        if (!Number.isFinite(index)) return
-        const clean = sanitizeDay(rawDays[key], index)
-        if (clean) days[index] = clean
-      })
-      const planIndex = Number.isInteger(parsed.planIndex) && parsed.planIndex >= 0 && parsed.planIndex < plans.length
-        ? parsed.planIndex
-        : null
-      const plan = planIndex != null ? plans[planIndex] : null
-      let step = Number(parsed.step)
-      if (!Number.isFinite(step) || step < 1 || step > 5) step = 1
-      if (step > 1 && plans.length === 0) step = 1
-      if (step > 2 && planIndex == null) step = plans.length ? 2 : 1
-      if (plan) {
-        const allConfirmed = plan.route.length > 0
-          && plan.route.every((leg) => parsed.confirmed && parsed.confirmed[leg.day])
-        if (!allConfirmed && step > 3) step = 3
-        if (step > 4 && !parsed.packing) step = 4
-      }
-      const packing = parsed.packing && typeof parsed.packing === 'object' && Array.isArray(parsed.packing.groups)
-        ? {
-          groups: parsed.packing.groups
-            .filter((group) => group && typeof group === 'object')
-            .map((group) => ({
-              title: String(group.title ?? '其他'),
-              items: Array.isArray(group.items)
-                ? group.items.filter((item) => item && typeof item === 'object')
-                : [],
-            }))
-            .filter((group) => group.items.length > 0),
-        }
-        : null
-      return {
-        ...base,
-        ...parsed,
-        title: typeof parsed.title === 'string' ? parsed.title : '',
-        step,
-        plans,
-        planIndex,
-        days,
-        packing,
-        weather: parsed.weather && typeof parsed.weather === 'object' ? parsed.weather : {},
-        locks: parsed.locks && typeof parsed.locks === 'object' ? parsed.locks : {},
-        confirmed: parsed.confirmed && typeof parsed.confirmed === 'object' ? parsed.confirmed : {},
-        packingChecked: parsed.packingChecked && typeof parsed.packingChecked === 'object' ? parsed.packingChecked : {},
-        briefKey: typeof parsed.briefKey === 'string' ? parsed.briefKey : '',
-        brief: {
-          ...base.brief,
-          ...(parsed.brief || {}),
-          oneTime: { ...base.brief.oneTime, ...((parsed.brief && parsed.brief.oneTime) || {}) },
-        },
-      }
+    function roomsAuto(basic) {
+      const males = Math.max(0, num(basic.male))
+      const females = Math.max(0, num(basic.female))
+      const couples = Math.min(num(basic.couples), males, females)
+      const restMale = males - couples
+      const restFemale = females - couples
+      const rooms = couples + Math.ceil(restMale / 2) + Math.ceil(restFemale / 2)
+      return Math.max(1, rooms)
     }
 
-    function loadDoc() {
+    function roomsTotal(basic) {
+      return roomsAuto(basic)
+    }
+
+    const STAR_AVG = { 0: 380, 2: 220, 3: 380, 4: 620, 5: 950 }
+
+    function hotelAvg(basic) {
+      const avg = STAR_AVG[basic.star] ?? 380
+      const cap = num(basic.priceCap)
+      if (basic.star === 0) return cap > 0 ? cap : 380
+      if (!cap) return avg
+      return basic.conflict === 'star' ? avg : Math.min(avg, cap)
+    }
+
+    function nights(basic) {
+      const total = nightCount(basic)
+      const camp = campNights(basic)
+      return Math.max(0, total - camp)
+    }
+
+    function campNights(basic) {
+      if (basic.camp === 'none') return 0
+      if (basic.camp === 'all') return nightCount(basic)
+      const max = Math.min(nightCount(basic), Math.max(0, num(basic.campMax)))
+      return max
+    }
+
+    function hasDrive(basic) {
+      return basic.big === 'drive' || (basic.big !== 'drive' && basic.small === 'drive')
+    }
+
+    function modeWord(basic) {
+      if (basic.small === 'drive') return basic.carOwn === 'rent' ? '租车自驾' : '自驾'
+      if (basic.small === 'charter') return '包车'
+      if (basic.small === 'mix') return '公共交通 + 打车'
+      return '公共交通'
+    }
+
+    function bigWord(basic) {
+      if (basic.big === 'drive') return '自驾前往'
+      if (basic.big === 'flight') return '飞机'
+      if (basic.big === 'train') return '火车'
+      return '本地出发'
+    }
+
+    const AGE_OPTIONS = [
+      { value: 'senior', label: '老年' },
+      { value: 'middle', label: '中年' },
+      { value: 'youth', label: '青年' },
+      { value: 'child', label: '小孩' },
+    ]
+
+    const INTENSITY_OPTIONS = [
+      { value: 'relaxed', label: '休闲游' },
+      { value: 'balanced', label: '可紧可松' },
+      { value: 'packed', label: '特种兵旅行' },
+    ]
+
+    function crowdWord(basic) {
+      const ages = Array.isArray(basic.ages) ? basic.ages : []
+      if (ages.includes('senior')) return '中老年'
+      if (ages.includes('child')) return '亲子'
+      if (ages.length === 1 && ages[0] === 'youth') return '大学生'
+      return '上班族'
+    }
+
+    function intensityWord(basic) {
+      const found = INTENSITY_OPTIONS.find((item) => item.value === basic.intensity)
+      return found ? found.label : '可紧可松'
+    }
+
+    function priceTag(estimate) {
+      return estimate === false ? '' : '（估算）'
+    }
+
+    function sanitizeBasic(raw) {
+      const base = defaultBasic()
+      const value = raw && typeof raw === 'object' ? raw : {}
+      const merged = { ...base, ...value, dis: { ...base.dis, ...(value.dis || {}) } }
+      merged.ages = Array.isArray(merged.ages) && merged.ages.length ? merged.ages.filter((age) => ['senior', 'middle', 'youth', 'child'].includes(age)) : base.ages
+      if (!merged.ages.length) merged.ages = base.ages
+      merged.star = [0, 2, 3, 4, 5].includes(num(merged.star)) ? num(merged.star) : 0
+      merged.big = ['local', 'drive', 'flight', 'train'].includes(merged.big) ? merged.big : 'local'
+      merged.small = ['public', 'mix', 'drive', 'charter'].includes(merged.small) ? merged.small : 'public'
+      merged.car = ['fuel', 'ev', 'hybrid'].includes(merged.car) ? merged.car : 'fuel'
+      merged.camp = ['none', 'partial', 'all'].includes(merged.camp) ? merged.camp : 'none'
+      merged.intensity = ['relaxed', 'balanced', 'packed'].includes(merged.intensity) ? merged.intensity : 'balanced'
+      merged.conflict = merged.conflict === 'star' ? 'star' : 'price'
+      return merged
+    }
+
+    function loadTrip() {
       try {
         const raw = window.localStorage.getItem(STORE_KEY)
-        if (!raw) return emptyDoc()
+        if (!raw) return emptyTrip()
         const parsed = JSON.parse(raw)
-        if (!parsed || typeof parsed !== 'object') return emptyDoc()
-        return sanitizeDoc(parsed)
+        if (!parsed || typeof parsed !== 'object') return emptyTrip()
+        const base = emptyTrip()
+        return {
+          ...base,
+          ...parsed,
+          basic: sanitizeBasic(parsed.basic),
+          plans: Array.isArray(parsed.plans) ? parsed.plans : [],
+          days: parsed.days && typeof parsed.days === 'object' ? parsed.days : {},
+          weather: parsed.weather && typeof parsed.weather === 'object' ? parsed.weather : {},
+          locks: parsed.locks && typeof parsed.locks === 'object' ? parsed.locks : {},
+          confirmed: parsed.confirmed && typeof parsed.confirmed === 'object' ? parsed.confirmed : {},
+          checked: parsed.checked && typeof parsed.checked === 'object' ? parsed.checked : {},
+        }
       } catch {
-        return emptyDoc()
+        return emptyTrip()
       }
     }
 
-    function saveDoc(doc) {
+    function saveTrip(trip) {
       try {
-        window.localStorage.setItem(STORE_KEY, JSON.stringify(doc))
+        window.localStorage.setItem(STORE_KEY, JSON.stringify(trip))
       } catch {
-        /* storage full or disabled: the page still works in memory */
+        /* storage disabled: keep working in memory */
       }
-    }
-
-    function messageOf(error) {
-      if (!error) return '未知错误'
-      return error instanceof Error ? error.message : String(error)
     }
 
     async function callApi(path, payload, signal) {
@@ -290,7 +273,7 @@ window.__ModuleLoader__.load({
         })
       } catch (error) {
         if (error && error.name === 'AbortError') throw error
-        throw new Error('连不上本地行程服务，插件可能还没加载完成，刷新页面再试。')
+        throw new Error('连不上本地行程服务，刷新页面后再试一次。')
       }
       let data = null
       try {
@@ -299,894 +282,853 @@ window.__ModuleLoader__.load({
         throw new Error(`行程服务返回了无法解析的内容（HTTP ${response.status}）`)
       }
       if (!data || data.ok !== true) {
-        const message = data && data.error && data.error.message ? data.error.message : `请求失败（HTTP ${response.status}）`
-        throw new Error(message)
+        throw new Error(data && data.error && data.error.message ? data.error.message : `请求失败（HTTP ${response.status}）`)
       }
       return data
-    }
-
-    function escapeHtml(value) {
-      return String(value ?? '')
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-    }
-
-    function downloadText(text, filename, mime) {
-      const blob = new Blob([text], { type: mime || 'text/plain;charset=utf-8' })
-      const url = URL.createObjectURL(blob)
-      const link = document.createElement('a')
-      link.href = url
-      link.download = filename
-      link.style.display = 'none'
-      document.body.appendChild(link)
-      link.click()
-      link.remove()
-      setTimeout(() => URL.revokeObjectURL(url), 2000)
     }
 
     // ---------------------------------------------------------------- styles
 
     const CSS = [
-      '.tg-root{position:relative;height:100%;overflow-y:auto;background:var(--dsw-alias-bg-base);color:var(--dsw-alias-label-primary);font-size:var(--dsh-content-font-size,14px);line-height:1.5}',
-      '.tg-shell{max-width:1080px;margin:0 auto;padding:22px 24px 120px}',
-      '.tg-top{display:flex;align-items:center;gap:12px;position:sticky;top:0;z-index:6;background:var(--dsw-alias-bg-base);padding:6px 0 8px}',
-      '.tg-mark{width:38px;height:38px;flex:none;display:grid;place-items:center;border-radius:12px;background:var(--dsw-alias-bg-layer-2);border:1px solid var(--dsw-alias-border-l1)}',
-      '.tg-toptext{display:flex;flex-direction:column;gap:1px;min-width:0}',
-      '.tg-h1{font-size:18px;font-weight:600;margin:0}',
-      '.tg-muted{color:var(--dsw-alias-label-secondary);font-size:12.5px}',
-      '.tg-spacer{flex:1}',
-      '.tg-steps{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0 16px}',
-      '.tg-step{display:inline-flex;align-items:center;gap:7px;padding:6px 12px;border:1px solid var(--dsw-alias-border-l1);border-radius:999px;background:transparent;color:var(--dsw-alias-label-secondary);font:inherit;font-size:12.5px;cursor:pointer}',
-      ".tg-step[data-active='true']{border-color:var(--dsw-alias-brand-primary);color:var(--dsw-alias-label-primary);background:var(--dsw-alias-bg-layer-1)}",
-      '.tg-step:disabled{opacity:.5;cursor:not-allowed}',
-      '.tg-step-dot{width:16px;height:16px;border-radius:50%;display:inline-grid;place-items:center;font-size:10px;background:var(--dsw-alias-bg-layer-2);color:var(--dsw-alias-label-secondary)}',
-      ".tg-step[data-active='true'] .tg-step-dot{background:var(--dsw-alias-brand-primary);color:var(--dsw-alias-bg-base)}",
-      ".tg-step[data-done='true'] .tg-step-dot{background:var(--dsw-alias-state-success-primary);color:var(--dsw-alias-bg-base)}",
-      '.tg-card{border:1px solid var(--dsw-alias-border-l2);border-radius:16px;background:var(--dsw-alias-bg-layer-1);padding:18px;margin-bottom:14px}',
-      '.tg-card-head{display:flex;align-items:center;gap:10px;margin-bottom:14px;flex-wrap:wrap}',
-      '.tg-h2{font-size:15px;font-weight:600;margin:0}',
-      '.tg-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px}',
-      '.tg-field{display:flex;flex-direction:column;gap:6px;min-width:0}',
-      '.tg-field-label{font-size:12.5px;color:var(--dsw-alias-label-secondary)}',
-      '.tg-field-hint{font-size:11.5px;color:var(--dsw-alias-label-secondary);opacity:.85}',
-      '.tg-input,.tg-textarea,.tg-select{width:100%;box-sizing:border-box;padding:8px 10px;border-radius:10px;border:1px solid var(--dsw-alias-border-l2);background:var(--dsw-alias-bg-layer-1);color:var(--dsw-alias-label-primary);font:inherit;font-size:.95em}',
-      '.tg-textarea{min-height:66px;resize:vertical}',
-      '.tg-input:focus,.tg-textarea:focus,.tg-select:focus{outline:none;border-color:var(--dsw-alias-brand-primary)}',
-      '.tg-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}',
-      '.tg-seg{display:inline-flex;padding:3px;gap:3px;border-radius:10px;background:var(--dsw-alias-bg-base);border:1px solid var(--dsw-alias-border-l1);flex-wrap:wrap}',
-      '.tg-seg-item{border:0;background:transparent;color:var(--dsw-alias-label-secondary);padding:5px 10px;border-radius:7px;font:inherit;font-size:13px;cursor:pointer}',
-      ".tg-seg-item[data-active='true']{background:var(--dsw-alias-bg-layer-2);color:var(--dsw-alias-label-primary)}",
+      '.tg-app{--ink:#1a1a1a;--ink2:#474747;--muted:#7a7a7a;--line:#e8e7e4;--line2:#f1f0ed;--bg:#f9f9f8;--panel:#fff;--soft:#f4f4f2;--accent:#1a1a1a;--ok:#0f766e;--warn:#b45309;--warnBg:#fff8ec;--danger:#b91c1c;--dangerBg:#fef2f2;--r:16px;--rs:11px;--shadow:0 1px 2px rgba(20,20,20,.04),0 12px 32px rgba(20,20,20,.05);color:var(--ink);background:var(--bg);height:100%;overflow-y:auto;font-family:Inter,"PingFang SC","Microsoft YaHei",-apple-system,sans-serif;font-size:14px;line-height:1.65;-webkit-font-smoothing:antialiased}',
+      '.tg-app *{box-sizing:border-box}',
+      '.tg-shell{max-width:1040px;margin:0 auto;padding:0 24px 140px}',
+      '.tg-top{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:14px;padding:14px 0;background:rgba(249,249,248,.92);backdrop-filter:blur(12px);border-bottom:1px solid transparent;transition:border-color .2s}',
+      '.tg-top[data-scrolled="true"]{border-bottom-color:var(--line)}',
+      '.tg-brand{display:flex;align-items:center;gap:9px;font-weight:700;font-size:14.5px;letter-spacing:-.01em}',
+      '.tg-mark{width:26px;height:26px;border-radius:8px;background:var(--ink);color:#fff;display:grid;place-items:center}',
+      '.tg-top-spacer{flex:1}',
+      '.tg-top-meta{font-size:12px;color:var(--muted);display:flex;gap:10px;flex-wrap:wrap}',
+      '.tg-top-meta b{color:var(--ink);font-weight:600}',
+      '.tg-ghost{border:1px solid var(--line);background:#fff;color:var(--ink2);height:34px;padding:0 13px;border-radius:999px;font:inherit;font-size:12.5px;cursor:pointer;transition:background .18s,border-color .18s,transform .18s}',
+      '.tg-ghost:hover{background:var(--soft);border-color:#dcdad5}',
+      '.tg-ghost:active{transform:scale(.98)}',
+      '.tg-rail{position:relative;padding:18px 0 34px}',
+      '.tg-rail-track{position:relative;height:2px;background:var(--line);border-radius:2px}',
+      '.tg-rail-fill{position:absolute;left:0;top:0;height:2px;background:var(--ink);border-radius:2px;transition:width .55s cubic-bezier(.4,0,.2,1)}',
+      '.tg-rail-car{position:absolute;top:-13px;transform:translateX(-50%);transition:left .55s cubic-bezier(.4,0,.2,1);background:var(--ink);color:#fff;border-radius:999px;padding:1px 7px;font-size:10px;line-height:18px;letter-spacing:.04em}',
+      '.tg-rail-nodes{display:flex;justify-content:space-between;margin-top:10px}',
+      '.tg-node{font-size:11.5px;color:var(--muted);display:flex;align-items:center;gap:6px;background:none;border:0;font:inherit;padding:0;cursor:default}',
+      '.tg-node i{width:6px;height:6px;border-radius:50%;background:var(--line);display:block;transition:background .3s}',
+      '.tg-node[data-state="done"]{color:var(--ink2);cursor:pointer}',
+      '.tg-node[data-state="done"] i{background:var(--ink)}',
+      '.tg-node[data-state="on"]{color:var(--ink);font-weight:600}',
+      '.tg-node[data-state="on"] i{background:var(--ink);box-shadow:0 0 0 4px rgba(26,26,26,.08)}',
+      '.tg-fade{animation:tgIn .4s cubic-bezier(.2,.7,.3,1) both}',
+      '@keyframes tgIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}',
+      '.tg-h1{font-size:40px;line-height:1.22;letter-spacing:-.03em;font-weight:800;margin:0}',
+      '.tg-hero{padding:64px 0 10px;position:relative;overflow:hidden}',
+      '.tg-hero::before{content:"";position:absolute;inset:-140px -80px auto;height:420px;background:radial-gradient(420px 220px at 18% 30%,rgba(120,140,255,.16),transparent 65%),radial-gradient(380px 200px at 72% 18%,rgba(255,176,110,.14),transparent 62%);filter:blur(6px);pointer-events:none}',
+      '.tg-hero-in{position:relative;max-width:640px}',
+      '.tg-hero p{margin:16px 0 0;color:var(--ink2);font-size:14.5px;line-height:1.9}',
+      '.tg-hero-row{display:flex;gap:10px;margin-top:28px}',
+      '.tg-input,.tg-select,.tg-textarea{width:100%;height:46px;padding:0 14px;border:1px solid var(--line);border-radius:var(--rs);background:#fff;color:var(--ink);font:inherit;font-size:14px;transition:border-color .18s,box-shadow .18s}',
+      '.tg-input:hover,.tg-select:hover{border-color:#d8d6d1}',
+      '.tg-input:focus,.tg-select:focus,.tg-textarea:focus{outline:none;border-color:var(--ink);box-shadow:0 0 0 3px rgba(26,26,26,.06)}',
+      '.tg-textarea{height:auto;min-height:84px;padding:11px 14px;line-height:1.7;resize:vertical}',
+      '.tg-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:46px;padding:0 22px;border:0;border-radius:var(--rs);background:var(--ink);color:#fff;font:inherit;font-size:14px;font-weight:600;cursor:pointer;transition:transform .16s,box-shadow .2s,background .2s}',
+      '.tg-btn:hover{background:#000;box-shadow:0 10px 24px rgba(20,20,20,.14);transform:translateY(-1px)}',
+      '.tg-btn:active{transform:translateY(0) scale(.99)}',
+      '.tg-btn:disabled{opacity:.35;cursor:not-allowed;box-shadow:none;transform:none}',
+      '.tg-btn-sm{height:36px;padding:0 14px;font-size:12.5px;font-weight:500;border-radius:9px}',
+      '.tg-btn-ghost{background:#fff;color:var(--ink);border:1px solid var(--line)}',
+      '.tg-btn-ghost:hover{background:var(--soft);box-shadow:none}',
       '.tg-chips{display:flex;flex-wrap:wrap;gap:8px}',
-      '.tg-chip{border:1px dashed var(--dsw-alias-border-l2);background:transparent;color:var(--dsw-alias-label-secondary);padding:6px 12px;border-radius:999px;font:inherit;font-size:12.5px;cursor:pointer}',
-      ".tg-chip[data-active='true']{border-style:solid;border-color:var(--dsw-alias-brand-primary);color:var(--dsw-alias-label-primary)}",
-      '.tg-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:9px 16px;border-radius:10px;border:1px solid var(--dsw-alias-border-l2);background:var(--dsw-alias-bg-layer-2);color:var(--dsw-alias-label-primary);font:inherit;font-size:.95em;cursor:pointer}',
-      '.tg-btn:hover{border-color:var(--dsw-alias-border-l2)}',
-      '.tg-btn[disabled]{opacity:.55;cursor:not-allowed}',
-      '.tg-btn-primary{background:var(--dsw-alias-brand-primary);border-color:var(--dsw-alias-brand-primary);color:var(--dsw-alias-bg-base)}',
-      '.tg-btn-ghost{background:transparent}',
-      '.tg-mini{border:0;background:transparent;color:var(--dsw-alias-label-secondary);font:inherit;font-size:12.5px;cursor:pointer;padding:4px 7px;border-radius:6px}',
-      '.tg-mini:hover{background:var(--dsw-alias-bg-layer-2);color:var(--dsw-alias-label-primary)}',
-      '.tg-mini-primary{color:var(--dsw-alias-brand-primary)}',
-      '.tg-mini[disabled]{opacity:.5;cursor:not-allowed}',
-      '.tg-error{border:1px solid var(--dsw-alias-state-error-primary);color:var(--dsw-alias-state-error-primary);border-radius:10px;padding:10px 12px;font-size:13px;margin-bottom:14px}',
-      '.tg-notice{display:flex;gap:10px;align-items:center;flex-wrap:wrap;border:1px solid var(--dsw-alias-state-warn-primary);color:var(--dsw-alias-label-primary);border-radius:10px;padding:9px 12px;font-size:13px;margin-bottom:14px}',
-      '.tg-footer{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:flex-end;margin-top:16px}',
-      '.tg-summary-line{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13px;color:var(--dsw-alias-label-secondary)}',
-      '.tg-summary-line b{color:var(--dsw-alias-label-primary);font-weight:600}',
-      '.tg-day{padding:0;overflow:hidden}',
-      '.tg-day-head{display:flex;align-items:center;gap:12px;padding:13px 16px;border-bottom:1px solid var(--dsw-alias-border-l1);flex-wrap:wrap}',
-      '.tg-day-badge{width:40px;height:40px;flex:none;border-radius:12px;display:grid;place-items:center;font-weight:600;background:var(--dsw-alias-bg-layer-2);color:var(--dsw-alias-brand-primary)}',
-      '.tg-day-titles{min-width:0;flex:1}',
-      '.tg-day-title{font-weight:600;font-size:15px}',
-      '.tg-day-meta{font-size:12px;color:var(--dsw-alias-label-secondary);margin-top:2px}',
-      '.tg-day-actions{display:flex;gap:2px;flex-wrap:wrap}',
-      '.tg-day-body{padding:14px 16px 16px;display:flex;flex-direction:column;gap:13px}',
-      ".tg-day[data-confirmed='true'] .tg-day-badge{background:var(--dsw-alias-state-success-primary);color:var(--dsw-alias-bg-base)}",
-      '.tg-sec{border-top:1px dashed var(--dsw-alias-border-l1);padding-top:12px}',
+      '.tg-chip{border:1px solid var(--line);background:#fff;color:var(--ink2);height:34px;padding:0 14px;border-radius:999px;font:inherit;font-size:12.5px;cursor:pointer;transition:all .18s}',
+      '.tg-chip:hover{border-color:#cfccc6;transform:translateY(-1px)}',
+      '.tg-chip[data-on="true"]{background:var(--ink);border-color:var(--ink);color:#fff}',
+      '.tg-card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);padding:24px 26px;margin-bottom:16px;transition:transform .24s cubic-bezier(.2,.7,.3,1),box-shadow .24s}',
+      '.tg-card:hover{transform:translateY(-2px);box-shadow:0 2px 4px rgba(20,20,20,.04),0 18px 44px rgba(20,20,20,.07)}',
+      '.tg-card-head{display:flex;align-items:center;gap:12px;margin-bottom:6px;flex-wrap:wrap}',
+      '.tg-no{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;font-weight:700;color:var(--muted);letter-spacing:.08em}',
+      '.tg-h2{font-size:17px;font-weight:700;letter-spacing:-.01em;margin:0}',
+      '.tg-sub{font-size:12.5px;color:var(--muted);margin:0 0 20px}',
+      '.tg-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 22px}',
+      '.tg-field{display:flex;flex-direction:column;gap:7px;min-width:0}',
+      '.tg-field-full{grid-column:1/-1}',
+      '.tg-label{font-size:12px;font-weight:600;color:var(--ink2);letter-spacing:.01em;display:flex;gap:6px;align-items:center}',
+      '.tg-hint{font-size:11.5px;color:var(--muted);line-height:1.6}',
+      '.tg-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}',
+      '.tg-num{width:88px;height:42px;text-align:right;font-variant-numeric:tabular-nums}',
+      '.tg-tag{display:inline-flex;align-items:center;height:22px;padding:0 8px;border-radius:6px;border:1px solid var(--line);font-size:11px;color:var(--muted);background:#fff}',
+      '.tg-tag-ok{border-color:#cfe9e4;color:var(--ok);background:#f2fbf9}',
+      '.tg-tag-warn{border-color:#f3ddb3;color:var(--warn);background:var(--warnBg)}',
+      '.tg-tag-danger{border-color:#f5c9c9;color:var(--danger);background:var(--dangerBg)}',
+      '.tg-note{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line);background:#fff;border-radius:12px;padding:12px 14px;font-size:12.5px;color:var(--ink2);line-height:1.7}',
+      '.tg-note-warn{border-color:#f3ddb3;background:var(--warnBg)}',
+      '.tg-note-danger{border-color:#f5c9c9;background:var(--dangerBg)}',
+      '.tg-foot{display:flex;justify-content:flex-end;gap:10px;margin-top:18px;flex-wrap:wrap}',
+      '.tg-plan{border:1px solid var(--line);border-radius:14px;padding:18px 20px;margin-top:14px;background:#fff;transition:border-color .2s,box-shadow .2s}',
+      '.tg-plan[data-on="true"]{border-color:var(--ink);box-shadow:0 12px 30px rgba(20,20,20,.07)}',
+      '.tg-table{width:100%;border-collapse:collapse;font-size:12.5px}',
+      '.tg-table th,.tg-table td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line2)}',
+      '.tg-table th{color:var(--muted);font-weight:500;font-size:11.5px;letter-spacing:.02em}',
+      '.tg-table tr:last-child td{border-bottom:0}',
+      '.tg-day{display:grid;grid-template-columns:200px minmax(0,1fr);gap:20px;align-items:start}',
+      '.tg-timeline{display:flex;flex-direction:column;gap:6px;position:sticky;top:76px}',
+      '.tg-tl-item{display:flex;align-items:center;gap:10px;padding:9px 11px;border:1px solid transparent;border-radius:10px;font-size:12.5px;color:var(--ink2);background:none;text-align:left;font:inherit;cursor:pointer;transition:background .18s,border-color .18s}',
+      '.tg-tl-item:hover{background:#fff;border-color:var(--line)}',
+      '.tg-tl-item[data-on="true"]{background:#fff;border-color:var(--ink);color:var(--ink);font-weight:600}',
+      '.tg-tl-dot{width:7px;height:7px;border-radius:50%;background:var(--line);flex:none}',
+      '.tg-tl-item[data-state="done"] .tg-tl-dot{background:var(--ok)}',
+      '.tg-tl-item[data-state="locked"] .tg-tl-dot{background:var(--warn)}',
+      '.tg-ticket{position:relative;background:#fff;border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);overflow:hidden}',
+      '.tg-ticket::before,.tg-ticket::after{content:"";position:absolute;top:76px;width:16px;height:16px;border-radius:50%;background:var(--bg);border:1px solid var(--line)}',
+      '.tg-ticket::before{left:-9px}.tg-ticket::after{right:-9px}',
+      '.tg-ticket-head{display:flex;align-items:center;gap:14px;padding:18px 22px;border-bottom:1px dashed var(--line)}',
+      '.tg-day-badge{font-family:ui-monospace,Menlo,monospace;font-size:22px;font-weight:800;letter-spacing:-.02em}',
+      '.tg-ticket-title{font-size:15px;font-weight:700}',
+      '.tg-ticket-meta{font-size:12px;color:var(--muted);margin-top:2px}',
+      '.tg-ticket-body{padding:18px 22px 22px;display:flex;flex-direction:column;gap:16px}',
+      '.tg-sec{border-top:1px dashed var(--line);padding-top:14px}',
       '.tg-sec:first-child{border-top:0;padding-top:0}',
-      '.tg-sec-label{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--dsw-alias-label-secondary);margin-bottom:8px;letter-spacing:.03em}',
-      '.tg-weather{display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:10px;background:var(--dsw-alias-bg-base);border:1px solid var(--dsw-alias-border-l1);font-size:13px;flex-wrap:wrap}',
-      '.tg-weather-empty{color:var(--dsw-alias-label-secondary);font-size:12.5px}',
-      '.tg-weather-emoji{font-size:16px;line-height:1}',
-      '.tg-weather-temp{font-variant-numeric:tabular-nums}',
-      '.tg-weather-src{margin-left:auto;font-size:11px;color:var(--dsw-alias-label-secondary)}',
-      '.tg-list{display:flex;flex-direction:column;gap:8px}',
-      '.tg-item{display:flex;gap:6px;align-items:center;flex-wrap:wrap}',
-      '.tg-item .tg-input{flex:1 1 150px;width:auto}',
-      '.tg-num{width:82px;flex:none;text-align:right}',
-      '.tg-x{border:0;background:transparent;color:var(--dsw-alias-label-secondary);cursor:pointer;font-size:16px;line-height:1;padding:4px 6px;border-radius:6px}',
-      '.tg-x:hover{color:var(--dsw-alias-state-error-primary)}',
-      '.tg-add{align-self:flex-start;border:1px dashed var(--dsw-alias-border-l2);background:transparent;color:var(--dsw-alias-label-secondary);border-radius:8px;padding:5px 10px;font:inherit;font-size:12.5px;cursor:pointer}',
-      '.tg-add:hover{color:var(--dsw-alias-label-primary)}',
-      '.tg-tag{display:inline-flex;align-items:center;padding:0 6px;border-radius:5px;font-size:11px;border:1px solid var(--dsw-alias-border-l1);color:var(--dsw-alias-label-secondary);line-height:1.6}',
-      '.tg-tag-est{border-color:var(--dsw-alias-state-warn-primary);color:var(--dsw-alias-state-warn-primary)}',
-      '.tg-kv{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13px}',
-      '.tg-kv b{font-weight:600}',
-      '.tg-plan{border:1px solid var(--dsw-alias-border-l1);border-radius:14px;padding:14px;background:var(--dsw-alias-bg-base);margin-bottom:12px}',
-      ".tg-plan[data-active='true']{border-color:var(--dsw-alias-brand-primary)}",
-      '.tg-route{width:100%;border-collapse:collapse;font-size:12.5px;margin-top:8px}',
-      '.tg-route th,.tg-route td{text-align:left;padding:5px 6px;border-bottom:1px dashed var(--dsw-alias-border-l1)}',
-      '.tg-route th{color:var(--dsw-alias-label-secondary);font-weight:500}',
-      '.tg-warn{margin:8px 0 0;padding-left:18px;font-size:12.5px;color:var(--dsw-alias-label-secondary)}',
-      '.tg-total{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px}',
-      '.tg-stat{border:1px solid var(--dsw-alias-border-l1);border-radius:12px;padding:12px;background:var(--dsw-alias-bg-base)}',
-      '.tg-stat-k{font-size:12px;color:var(--dsw-alias-label-secondary)}',
-      '.tg-stat-v{font-size:20px;font-weight:600;margin-top:4px;font-variant-numeric:tabular-nums}',
-      '.tg-check{display:flex;align-items:flex-start;gap:10px;padding:6px 8px;border-radius:8px;cursor:pointer}',
-      '.tg-check:hover{background:var(--dsw-alias-bg-base)}',
-      '.tg-check input{accent-color:var(--dsw-alias-brand-primary);margin-top:3px}',
-      '.tg-busy{display:inline-flex;align-items:center;gap:8px;font-size:12.5px;color:var(--dsw-alias-label-secondary)}',
-      '.tg-spin{width:14px;height:14px;border-radius:50%;border:2px solid var(--dsw-alias-border-l2);border-top-color:var(--dsw-alias-brand-primary);animation:tg-spin .8s linear infinite}',
-      '@keyframes tg-spin{to{transform:rotate(360deg)}}',
-      '.tg-launch{display:flex;align-items:center;gap:8px;width:100%;padding:7px 9px;border-radius:8px;border:0;background:transparent;color:var(--dsw-alias-label-secondary);font:inherit;font-size:13px;cursor:pointer;text-align:left}',
-      '.tg-launch:hover{background:var(--dsw-alias-bg-layer-2);color:var(--dsw-alias-label-primary)}',
-      '.tg-launch-rail{width:34px;height:34px;justify-content:center;padding:0;margin:0 auto}',
-      '.tg-altitude{border:1px solid var(--dsw-alias-state-warn-primary);border-radius:10px;padding:10px 12px;font-size:12.5px;line-height:1.6;display:flex;flex-direction:column;gap:4px}',
-      '.tg-hint{font-size:12px;color:var(--dsw-alias-label-secondary)}',
+      '.tg-sec-title{font-size:11.5px;color:var(--muted);letter-spacing:.06em;margin-bottom:8px;display:flex;align-items:center;gap:8px}',
+      '.tg-weather{display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:var(--soft);border-radius:12px;padding:12px 14px;font-size:13px}',
+      '.tg-edit{width:100%;border:1px solid transparent;border-radius:8px;background:transparent;padding:5px 8px;font:inherit;font-size:13.5px;color:var(--ink);transition:background .16s,border-color .16s}',
+      '.tg-edit:hover{background:#fff;border-color:var(--line)}',
+      '.tg-edit:focus{outline:none;background:#fff;border-color:var(--ink);box-shadow:0 0 0 3px rgba(26,26,26,.05)}',
+      '.tg-stamp{position:absolute;right:18px;top:18px;border:1.5px solid var(--ok);color:var(--ok);border-radius:6px;font-size:11px;letter-spacing:.14em;padding:3px 8px;transform:rotate(-8deg);animation:tgStamp .5s cubic-bezier(.2,1.4,.4,1) both}',
+      '@keyframes tgStamp{from{opacity:0;transform:rotate(-18deg) scale(1.4)}to{opacity:1;transform:rotate(-8deg) scale(1)}}',
+      '.tg-check{display:flex;align-items:flex-start;gap:12px;padding:10px 12px;border-radius:10px;cursor:pointer;transition:background .16s}',
+      '.tg-check:hover{background:var(--soft)}',
+      '.tg-check input{width:16px;height:16px;margin-top:3px;accent-color:var(--ink);cursor:pointer}',
+      '.tg-check-line{position:relative;display:inline-block}',
+      '.tg-check-line::after{content:"";position:absolute;left:0;top:52%;height:1px;background:var(--muted);width:0;transition:width .24s ease}',
+      '.tg-check[data-done="true"] .tg-check-line::after{width:100%}',
+      '.tg-check[data-done="true"] .tg-check-text{color:var(--muted)}',
+      '.tg-stat{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:14px}',
+      '.tg-stat-item{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px 16px}',
+      '.tg-stat-k{font-size:11.5px;color:var(--muted)}',
+      '.tg-stat-v{font-size:22px;font-weight:800;letter-spacing:-.02em;margin-top:4px;font-variant-numeric:tabular-nums}',
+      '.tg-budget-row{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid var(--line2);font-size:13px}',
+      '.tg-budget-row:last-child{border-bottom:0}',
+      '.tg-budget-row b{font-variant-numeric:tabular-nums}',
+      '.tg-empty{padding:48px 20px;text-align:center;color:var(--muted);font-size:13px}',
+      '.tg-busy{display:inline-flex;align-items:center;gap:8px;color:var(--muted);font-size:12.5px}',
+      '.tg-spin{width:14px;height:14px;border-radius:50%;border:2px solid var(--line);border-top-color:var(--ink);animation:tgSpin .8s linear infinite}',
+      '@keyframes tgSpin{to{transform:rotate(360deg)}}',
+      '.tg-link{border:0;background:none;color:var(--ink);font:inherit;font-size:12.5px;cursor:pointer;text-decoration:underline;text-underline-offset:3px;padding:0}',
+      '.tg-kbd{font-family:ui-monospace,Menlo,monospace;font-size:11px;border:1px solid var(--line);border-radius:5px;padding:0 5px;color:var(--muted)}',
+      '@media (max-width:860px){.tg-day{grid-template-columns:1fr}.tg-timeline{position:static;flex-direction:row;overflow-x:auto;padding-bottom:4px}.tg-tl-item{white-space:nowrap}.tg-h1{font-size:30px}.tg-grid{grid-template-columns:1fr}.tg-ticket::before,.tg-ticket::after{display:none}}',
+      '@media (prefers-reduced-motion:reduce){.tg-app *{animation:none!important;transition:none!important}}',
+      '.tg-app :focus-visible{outline:2px solid var(--ink);outline-offset:2px}',
     ].join('\n')
 
     // ---------------------------------------------------------------- atoms
-
-    function Mark({ size }) {
-      return h('svg', {
-        xmlns: 'http://www.w3.org/2000/svg',
-        width: size || 22,
-        height: size || 22,
-        viewBox: '0 0 36 36',
-        'aria-hidden': 'true',
-        focusable: 'false',
-      },
-      h('path', {
-        d: 'M5 10.4 L12.6 7.5 L23 10.4 L30.8 7.5 V25.6 L23 28.5 L12.6 25.6 L5 28.5 Z',
-        fill: 'none', stroke: 'currentColor', strokeWidth: 1.6, strokeLinejoin: 'round', opacity: 0.45,
-      }),
-      h('path', {
-        d: 'M8.2 24.6 C11.4 22.6 12.4 19.4 15.6 18.4 C18.6 17.5 19.7 15.6 21.9 14.2',
-        fill: 'none', stroke: 'currentColor', strokeWidth: 1.8, strokeLinecap: 'round', strokeDasharray: '2.4 2',
-      }),
-      h('circle', { cx: 24.4, cy: 11.4, r: 2.9, fill: 'var(--dsw-alias-brand-primary)' }))
-    }
 
     function Style() {
       return h('style', null, CSS)
     }
 
-    function Field({ label, hint, children }) {
-      return h('label', { className: 'tg-field' },
-        h('span', { className: 'tg-field-label' }, label),
-        children,
-        hint ? h('span', { className: 'tg-field-hint' }, hint) : null)
+    function Mark({ size }) {
+      return h('svg', {
+        xmlns: 'http://www.w3.org/2000/svg',
+        width: size || 16,
+        height: size || 16,
+        viewBox: '0 0 24 24',
+        fill: 'none',
+        'aria-hidden': 'true',
+      },
+      h('path', { d: 'M4 18V6l5-2 6 2 5-2v12l-5 2-6-2-5 2Z', stroke: 'currentColor', strokeWidth: 1.6, strokeLinejoin: 'round' }),
+      h('path', { d: 'M9 4v12M15 6v12', stroke: 'currentColor', strokeWidth: 1.2, opacity: .7 }),
+      h('circle', { cx: 12, cy: 9.5, r: 1.8, fill: 'currentColor' }))
     }
 
-    function Segmented({ value, options, onChange }) {
-      return h('div', { className: 'tg-seg', role: 'group' }, options.map((option) => h('button', {
-        key: option.value,
-        type: 'button',
-        className: 'tg-seg-item',
-        'data-active': String(option.value === value),
-        'aria-pressed': option.value === value,
-        onClick: () => onChange(option.value),
-      }, option.label)))
-    }
-
-    function Chip({ active, onClick, children }) {
+    function Btn({ children, onClick, disabled, ghost, sm, type, title }) {
       return h('button', {
-        type: 'button',
-        className: 'tg-chip',
-        'data-active': String(Boolean(active)),
-        'aria-pressed': Boolean(active),
+        type: type || 'button',
+        title,
+        disabled,
         onClick,
+        className: 'tg-btn' + (ghost ? ' tg-btn-ghost' : '') + (sm ? ' tg-btn-sm' : ''),
       }, children)
     }
 
-    function Stepper({ step, maxStep, onJump }) {
-      return h('div', { className: 'tg-steps' }, STEP_LABELS.map((label, index) => {
-        const number = index + 1
-        return h('button', {
-          key: label,
+    function Field({ label, hint, full, children }) {
+      return h('label', { className: 'tg-field' + (full ? ' tg-field-full' : '') },
+        h('span', { className: 'tg-label' }, label),
+        children,
+        hint ? h('span', { className: 'tg-hint' }, hint) : null)
+    }
+
+    function Seg({ value, options, onChange, disabled }) {
+      return h('div', { className: 'tg-chips', role: 'group' },
+        options.map((option) => h('button', {
+          key: option.value,
           type: 'button',
-          className: 'tg-step',
-          'data-active': String(number === step),
-          'data-done': String(number < step),
-          'aria-current': number === step ? 'step' : undefined,
-          title: number > maxStep ? '完成上一步后解锁' : undefined,
-          disabled: number > maxStep,
-          onClick: () => onJump(number),
-        },
-        h('span', { className: 'tg-step-dot' }, number < step ? '✓' : String(number)),
-        label)
-      }))
+          className: 'tg-chip',
+          disabled,
+          'data-on': String(option.value === value),
+          'aria-pressed': option.value === value,
+          onClick: () => onChange(option.value),
+        }, option.label)))
     }
 
-    function Busy({ text }) {
-      return h('span', { className: 'tg-busy' }, h('span', { className: 'tg-spin' }), text)
-    }
-
-    function NumInput({ value, onChange, placeholder, suffix }) {
-      return h('span', { className: 'tg-row' },
+    function Num({ value, onChange, suffix, min, max, placeholder }) {
+      return h('div', { className: 'tg-row' },
         h('input', {
           className: 'tg-input tg-num',
           type: 'number',
-          inputMode: 'decimal',
-          value: value === 0 || value ? String(value) : '',
-          placeholder: placeholder || '',
-          onChange: (event) => onChange(event.target.value === '' ? 0 : Number(event.target.value)),
+          inputMode: 'numeric',
+          min,
+          max,
+          placeholder,
+          value: value === 0 ? '0' : value || value === 0 ? String(value) : '',
+          onChange: (event) => {
+            const next = event.target.value === '' ? 0 : Number(event.target.value)
+            onChange(Number.isFinite(next) ? next : 0)
+          },
         }),
         suffix ? h('span', { className: 'tg-hint' }, suffix) : null)
     }
 
-    // ---------------------------------------------------------------- step 1
-
-    const DESTINATION_IDEAS = [
-      '青甘大环线', '川西大环线', '滇西北', '甘南', '北疆环线', '海南环岛',
-      '西藏经典线', '黔东南', '呼伦贝尔', '福建海岸线',
-    ]
-
-    const CROWD_OPTIONS = [
-      { value: 'student', label: '大学生 / 年轻人' },
-      { value: 'worker', label: '上班族' },
-      { value: 'senior', label: '中老年' },
-    ]
-
-    const INTENSITY_OPTIONS = [
-      { value: 'relaxed', label: '松弛' },
-      { value: 'balanced', label: '适中' },
-      { value: 'packed', label: '紧凑' },
-    ]
-
-    const CROWD_TEXT = { student: '大学生', worker: '上班族', senior: '中老年' }
-    const INTENSITY_TEXT = { relaxed: '松弛', balanced: '适中', packed: '紧凑' }
-
-    const CROWD_HINT = {
-      student: '预算优先：学生票、青旅或经济型酒店、公共交通或拼车，可以早起赶路。',
-      worker: '假期有限：少换酒店、少绕路，周五晚或周六早出发，周日回。',
-      senior: '同行可能有 60 岁以上：单日 ≤250 km、不夜间行车、2500 m 以上不连住、酒店要电梯。',
+    function Rail({ stage, onJump }) {
+      const order = ['basic', 'skeleton', 'days', 'packing', 'summary']
+      const index = Math.max(0, order.indexOf(stage))
+      const pct = (index / (order.length - 1)) * 100
+      return h('div', { className: 'tg-rail' },
+        h('div', { className: 'tg-rail-track' },
+          h('div', { className: 'tg-rail-fill', style: { width: `${pct}%` } }),
+          h('div', { className: 'tg-rail-car', style: { left: `${pct}%` } }, `0${index + 1}`)),
+        h('div', { className: 'tg-rail-nodes' }, STEPS.map((label, stepIndex) => {
+          const state = stepIndex === index ? 'on' : stepIndex < index ? 'done' : 'todo'
+          return h('button', {
+            key: label,
+            type: 'button',
+            className: 'tg-node',
+            'data-state': state,
+            disabled: state !== 'done',
+            onClick: () => { if (state === 'done') onJump(stepIndex) },
+          }, h('i'), label)
+        })))
     }
 
-    const INTENSITY_HINT = {
-      relaxed: '每天 ≤250 km，1–2 个景点，08:30 后出发，倾向连住。',
-      balanced: '每天 ≤350 km，2–3 个景点，08:00 左右出发。',
-      packed: '每天 ≤450 km，3–4 个景点，07:00 出发，早出晚归。',
-    }
+    // ---------------------------------------------------------------- landing
 
-    function altitudeLevel(meters) {
-      const value = Number(meters)
-      if (!Number.isFinite(value) || value <= 0) return 0
-      if (value >= 4000) return 3
-      if (value >= 3000) return 2
-      if (value >= 2500) return 1
-      return 0
-    }
+    const ROUTE_IDEAS = ['青甘大环线', '川西大环线', '滇西北', '甘南', '北疆环线']
 
-    function planNotices(plan, brief) {
-      const notes = []
-      const legs = plan && Array.isArray(plan.route) ? plan.route : []
-      const maxKm = legs.reduce((max, leg) => Math.max(max, num(leg.km)), 0)
-      const caps = { relaxed: 250, balanced: 350, packed: 450 }
-      const cap = brief.crowd === 'senior' ? 250 : caps[brief.intensity] || 350
-      if (maxKm > cap) {
-        notes.push(`最长一天 ${maxKm} km，超过你选的强度上限 ${cap} km，建议加一天或换个方案。`)
+    function Landing({ trip, onStart, onLoadSample, busy }) {
+      const [value, setValue] = useState(trip.basic.to || '')
+      const start = () => {
+        const to = value.trim()
+        if (!to) return
+        onStart(to)
       }
-      const maxAlt = num(plan && plan.maxAltitude)
-      if (brief.crowd === 'senior' && maxAlt >= 2500) {
-        notes.push(`最高过夜海拔约 ${maxAlt} m：中老年同行建议把高海拔那晚换到 2500 m 以下，或出发前做一次高原适应评估。`)
+      return h('div', { className: 'tg-fade' },
+        h('div', { className: 'tg-hero' },
+          h('div', { className: 'tg-hero-in' },
+            h('h1', { className: 'tg-h1' }, '想去哪玩，', h('br'), '让我来帮你做规划吧~'),
+            h('p', null, '告诉我您的情况，一键做出全程攻略和预算。', h('br'), '给您一份能够直接照着走的行程单。'),
+            h('div', { className: 'tg-hero-row' },
+              h('input', {
+                className: 'tg-input',
+                placeholder: '城市、景区，或者「青甘大环线」这种大范围都行',
+                value,
+                onChange: (event) => setValue(event.target.value),
+                onKeyDown: (event) => { if (event.key === 'Enter') start() },
+              }),
+              h(Btn, { onClick: start, disabled: !value.trim() || Boolean(busy) }, '开始规划')),
+            h('div', { className: 'tg-hint', style: { marginTop: '14px' } }, '不知道去哪？点一个热门线路，或者'),
+            h('div', { className: 'tg-chips', style: { marginTop: '10px' } },
+              ROUTE_IDEAS.map((idea) => h('button', {
+                key: idea,
+                type: 'button',
+                className: 'tg-chip',
+                onClick: () => setValue(idea),
+              }, idea)),
+              h('button', { type: 'button', className: 'tg-chip', onClick: onLoadSample, disabled: Boolean(busy) }, '载入示例行程'))),
+          busy ? h('div', { style: { marginTop: '18px' } }, h('span', { className: 'tg-busy' }, h('span', { className: 'tg-spin' }), '正在准备示例…')) : null),
+        h('div', { style: { marginTop: '52px', display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(220px,1fr))', gap: '14px' } },
+          [
+            ['先骨架，后血肉', '先确认这几天怎么走，再逐天细化，不会一次性丢给你五千字。'],
+            ['每一行都能改', '价格、时间、景点、住宿都能点开改，改过的天会锁住。'],
+            ['能打印带走', '定稿后导出 A4 路书，没有信号也能照着走。'],
+          ].map(([title, desc], index) => h('div', {
+            key: title,
+            className: 'tg-card',
+            style: { animationDelay: `${index * 70}ms` },
+          }, h('div', { style: { fontSize: '13.5px', fontWeight: 700, marginBottom: '6px' } }, title),
+          h('div', { className: 'tg-hint' }, desc)))))
+    }
+
+    // ---------------------------------------------------------------- basic
+
+    const BIG_OPTIONS = [
+      { value: 'local', label: '本地出发' },
+      { value: 'drive', label: '自驾前往' },
+      { value: 'flight', label: '飞机' },
+      { value: 'train', label: '火车' },
+    ]
+
+    const SMALL_OPTIONS = [
+      { value: 'public', label: '公共交通为主' },
+      { value: 'mix', label: '公交 + 打车' },
+      { value: 'drive', label: '自驾' },
+      { value: 'charter', label: '包车' },
+    ]
+
+    const STAR_OPTIONS = [
+      { value: 0, label: '不限' },
+      { value: 2, label: '经济型' },
+      { value: 3, label: '三星' },
+      { value: 4, label: '四星' },
+      { value: 5, label: '五星' },
+    ]
+
+    const CAMP_OPTIONS = [
+      { value: 'none', label: '不露营' },
+      { value: 'partial', label: '部分夜晚' },
+      { value: 'all', label: '全程露营' },
+    ]
+
+    const CAMP_PREF = [
+      { value: 'base', label: '露营基地' },
+      { value: 'free', label: '免费停车场' },
+      { value: 'paid', label: '付费停车场' },
+    ]
+
+    function BasicScreen({ basic, onChange, onGenerate, busy, error }) {
+      const set = (partial) => onChange({ ...basic, ...partial })
+      const setDate = (field, value) => {
+        if (field === 'start') {
+          const next = value || todayISO()
+          const end = addDays(next, dayCount(basic) - 1)
+          set({ start: next, end })
+        } else {
+          const next = value || basic.end
+          const count = Math.max(1, diffDays(basic.start, next) + 1)
+          set({ end: next, days: count })
+        }
       }
-      return notes
-    }
+      const setDays = (count) => {
+        const days = Math.max(1, Math.min(30, count))
+        set({ days, end: addDays(basic.start, days - 1) })
+      }
+      const isDrive = basic.big === 'drive' || basic.small === 'drive'
+      const showSmall = basic.big !== 'drive' && dayCount(basic) > 1
+      const rooms = roomsTotal(basic)
+      const peopleTotal = people(basic)
+      const canGo = Boolean(basic.to.trim()) && peopleTotal >= 1
 
-    function AltitudeWarning({ altitude, city }) {
-      if (!altitude || altitude < 2500) return null
-      const level = altitudeLevel(altitude)
-      const tone = level >= 2 ? 'var(--dsw-alias-state-error-primary)' : 'var(--dsw-alias-state-warn-primary)'
-      return h('div', { className: 'tg-altitude', style: { borderColor: tone } },
-        h('b', null, `高海拔提醒：今晚住 ${city || '这里'}，海拔约 ${altitude} 米`),
-        h('div', null, '同行有中老年时按这里做：当天慢走不爬坡、第一晚不洗澡不饮酒、睡觉垫高上半身；备红景天与便携氧气；出现持续头痛、呕吐、心慌或走路不稳，立刻下撤到 2500 米以下并就医。'),
-        h('div', { className: 'tg-hint' }, '这一天的「小贴士」里应该有最近卫生院/医院；出发前把这段念给同行的人听。'))
-    }
-
-    function BriefStep({ brief, onChange, onGenerate, onLoadSample, busy }) {
-      const set = (partial) => onChange({ ...brief, ...partial })
-      const setOneTime = (key, value) => onChange({ ...brief, oneTime: { ...brief.oneTime, [key]: value } })
-      const rooms = roomCount(brief)
-      const flexible = brief.daysMax !== brief.daysMin
-      const ready = Boolean(String(brief.destination || '').trim())
-
-      return h('div', null,
-        Style(),
+      return h('div', { className: 'tg-fade' },
+        error ? h('div', { className: 'tg-note tg-note-danger', style: { marginBottom: '16px' } }, h('span', null, error)) : null,
 
         h('div', { className: 'tg-card' },
-          h('div', { className: 'tg-card-head' }, h('h2', { className: 'tg-h2' }, '去哪，什么时候') , h('span', { className: 'tg-spacer' }), h('span', { className: 'tg-hint' }, '只有目的地是必填')),
+          h('div', { className: 'tg-card-head' },
+            h('span', { className: 'tg-no' }, '01'),
+            h('h2', { className: 'tg-h2' }, '去哪儿、什么时候'),
+            h('span', { className: 'tg-top-spacer' }),
+            h('span', { className: 'tg-tag' }, `${cnDate(basic.start)} → ${cnDate(basic.end)}`)),
+          h('p', { className: 'tg-sub' }, '只有目的地是必填的，其余都能先用默认值。'),
           h('div', { className: 'tg-grid' },
-            h('div', { className: 'tg-field' },
-              h('span', { className: 'tg-field-label' }, '目的地'),
+            h(Field, { label: '出发地', hint: '用来估算往返大交通' },
               h('input', {
                 className: 'tg-input',
-                value: brief.destination,
-                placeholder: '城市、景区，或「青甘大环线」这样的大范围',
-                onChange: (event) => set({ destination: event.target.value }),
-              }),
-              h('div', { className: 'tg-chips', style: { marginTop: '8px' } },
-                DESTINATION_IDEAS.map((idea) => h(Chip, {
-                  key: idea,
-                  active: brief.destination === idea,
-                  onClick: () => set({ destination: idea }),
-                }, idea)))),
-            h(Field, { label: '出发地', hint: '影响大交通与第一天的出发时间' },
-              h('input', {
-                className: 'tg-input',
-                value: brief.origin,
                 placeholder: '例如 上海',
-                onChange: (event) => set({ origin: event.target.value }),
+                value: basic.from,
+                onChange: (event) => set({ from: event.target.value }),
               })),
-            h(Field, { label: '出发日期', hint: '出发前 16 天内才看得到天气预报' },
+            h(Field, { label: '目的地' },
+              h('input', {
+                className: 'tg-input',
+                placeholder: '城市、景区，或「川西大环线」',
+                value: basic.to,
+                onChange: (event) => set({ to: event.target.value }),
+              })),
+            h(Field, { label: '出发日期' },
               h('input', {
                 className: 'tg-input',
                 type: 'date',
-                value: brief.startDate,
-                onChange: (event) => set({ startDate: event.target.value || todayISO() }),
+                value: basic.start,
+                onChange: (event) => setDate('start', event.target.value),
               })),
-            h(Field, { label: '天数', hint: flexible ? '两个数字不同 = 给我紧凑和舒适两个方案' : '相同 = 固定天数' },
-              h('div', { className: 'tg-row' },
-                h(NumInput, { value: brief.daysMin, onChange: (value) => set({ daysMin: Math.max(1, value), daysMax: Math.max(Math.max(1, value), brief.daysMax) }), suffix: '天起' }),
-                h(NumInput, { value: brief.daysMax, onChange: (value) => set({ daysMax: Math.max(brief.daysMin, value) }), suffix: '天止' })))
-          )),
-
-        h('div', { className: 'tg-card' },
-          h('div', { className: 'tg-card-head' }, h('h2', { className: 'tg-h2' }, '人 · 车')),
-          h('div', { className: 'tg-grid' },
-            h(Field, { label: '总人数' },
-              h(NumInput, { value: brief.peopleTotal, onChange: (value) => {
-                const total = Math.max(1, value)
-                const male = Math.min(brief.peopleMale, total)
-                const female = Math.min(brief.peopleFemale, total - male)
-                set({ peopleTotal: total, peopleMale: male, peopleFemale: female })
-              }, suffix: '人' })),
-            h(Field, { label: '男 / 女', hint: '用来算房间数' },
-              h('div', { className: 'tg-row' },
-                h(NumInput, { value: brief.peopleMale, onChange: (value) => set({ peopleMale: Math.min(brief.peopleTotal, Math.max(0, value)) }), suffix: '男' }),
-                h(NumInput, { value: brief.peopleFemale, onChange: (value) => set({ peopleFemale: Math.min(brief.peopleTotal, Math.max(0, value)) }), suffix: '女' }))),
-            h(Field, { label: '其中情侣 / 夫妻', hint: '每对单独一间房' },
-              h(NumInput, { value: brief.couples, onChange: (value) => set({ couples: Math.min(Math.floor(brief.peopleTotal / 2), Math.max(0, value)) }), suffix: '对' })),
-            h(Field, { label: '交通方式' },
-              h(Segmented, {
-                value: brief.transport,
-                options: [{ value: 'self-drive', label: '自驾' }, { value: 'public', label: '公共交通' }],
-                onChange: (value) => set({ transport: value }),
+            h(Field, { label: '结束日期', hint: '和天数二选一，改一个另一个自动算' },
+              h('input', {
+                className: 'tg-input',
+                type: 'date',
+                value: basic.end,
+                onChange: (event) => setDate('end', event.target.value),
               })),
-            brief.transport === 'self-drive' ? h(Field, { label: '车' },
+            h(Field, { label: '天数', hint: basic.rangeMode ? '给紧凑版和舒适版两套方案' : '固定天数' },
               h('div', { className: 'tg-row' },
-                h(Segmented, {
-                  value: brief.fuel,
-                  options: [{ value: 'gas', label: '燃油车' }, { value: 'ev', label: '纯电车' }],
-                  onChange: (value) => set({ fuel: value }),
-                }),
-                brief.fuel === 'ev' ? h(NumInput, { value: brief.evRange, onChange: (value) => set({ evRange: Math.max(120, value) }), suffix: 'km 续航' }) : null)) : null,
-            h(Field, { label: '露营 / 住车上' },
-              h(Segmented, {
-                value: brief.camping,
-                options: [{ value: 'none', label: '不安排' }, { value: 'camp', label: '露营' }, { value: 'car', label: '住车上' }],
-                onChange: (value) => set({ camping: value }),
-              }))
-          )),
+                h('button', {
+                  type: 'button',
+                  className: 'tg-chip',
+                  'data-on': String(basic.rangeMode),
+                  onClick: () => set({ rangeMode: !basic.rangeMode }),
+                }, basic.rangeMode ? '天数范围' : '精确天数'),
+                basic.rangeMode
+                  ? h('div', { className: 'tg-row' },
+                    h(Num, { value: basic.daysMin, min: 1, max: 30, onChange: (value) => set({ daysMin: Math.max(1, Math.min(value, basic.daysMax)) }), suffix: '天起' }),
+                    h(Num, { value: basic.daysMax, min: 1, max: 30, onChange: (value) => set({ daysMax: Math.max(basic.daysMin, value) }), suffix: '天止' }))
+                  : h(Num, { value: basic.days, min: 1, max: 30, onChange: setDays, suffix: '天' }))))),
 
         h('div', { className: 'tg-card' },
           h('div', { className: 'tg-card-head' },
-            h('h2', { className: 'tg-h2' }, '谁去 · 什么节奏'),
-            h('span', { className: 'tg-hint' }, '人群决定底线，强度决定每天怎么排')),
+            h('span', { className: 'tg-no' }, '02'),
+            h('h2', { className: 'tg-h2' }, '几个人、怎么住'),
+            h('span', { className: 'tg-top-spacer' }),
+            h('span', { className: 'tg-tag' }, `${peopleTotal} 人 · ${rooms} 间房`)),
           h('div', { className: 'tg-grid' },
-            h(Field, { label: '出行人群', hint: CROWD_HINT[brief.crowd] },
-              h(Segmented, {
-                value: brief.crowd,
-                options: CROWD_OPTIONS,
-                onChange: (value) => set({ crowd: value }),
-              })),
-            h(Field, { label: '旅行强度', hint: INTENSITY_HINT[brief.intensity] },
-              h(Segmented, {
-                value: brief.intensity,
-                options: INTENSITY_OPTIONS,
-                onChange: (value) => set({ intensity: value }),
-              }))),
-          brief.crowd === 'senior' ? h('div', { className: 'tg-notice', style: { marginTop: '12px', marginBottom: 0 } },
-            h('span', { style: { flex: 1 } }, '中老年模式：每天车程压到 250 km 以内、避免 2500 米以上连住；高海拔那晚会单独给预警和最近卫生院。')) : null,
-          brief.crowd === 'senior' && brief.intensity === 'packed' ? h('div', { className: 'tg-notice', style: { marginTop: '8px', marginBottom: 0 } },
-            h('span', { style: { flex: 1 } }, '「中老年 + 紧凑」会按中老年的上限排，实际强度会更接近适中。')) : null),
+            h(Field, { label: '男 / 女 / 小孩' },
+              h('div', { className: 'tg-row' },
+                h(Num, { value: basic.male, min: 0, max: 20, onChange: (value) => set({ male: Math.max(0, value), couples: Math.min(basic.couples, value, basic.female) }), suffix: '男' }),
+                h(Num, { value: basic.female, min: 0, max: 20, onChange: (value) => set({ female: Math.max(0, value), couples: Math.min(basic.couples, value, basic.male) }), suffix: '女' }),
+                h(Num, { value: basic.child, min: 0, max: 10, onChange: (value) => set({ child: Math.max(0, value) }), suffix: '小孩' }))),
+            h(Field, { label: '情侣 / 夫妻对数', hint: '每对独占 1 间，不拆房' },
+              h(Num, { value: basic.couples, min: 0, max: Math.min(basic.male, basic.female), onChange: (value) => set({ couples: Math.max(0, Math.min(value, basic.male, basic.female)) }), suffix: '对' })),
+            h(Field, { label: '房间数（自动算）', hint: `情侣 ${basic.couples} 间 + 同性拼房；可手动改房型` },
+              h('div', { className: 'tg-row' },
+                h('span', { style: { fontSize: '20px', fontWeight: 800, fontVariantNumeric: 'tabular-nums' } }, rooms),
+                h('span', { className: 'tg-hint' }, '间'),
+                h('select', {
+                  className: 'tg-select',
+                  style: { width: '150px', height: '38px' },
+                  value: basic.roomType,
+                  onChange: (event) => set({ roomType: event.target.value }),
+                }, ['双床房', '大床房', '家庭房', '单人房'].map((type) => h('option', { key: type, value: type }, type))))),
+            h(Field, { label: '每晚住几晚', hint: '住宿晚数 = 天数 − 1 − 露营晚数' },
+              h('div', { className: 'tg-row' },
+                h('span', { style: { fontSize: '20px', fontWeight: 800 } }, nights(basic)),
+                h('span', { className: 'tg-hint' }, `晚（共 ${nightCount(basic)} 晚，露营 ${campNights(basic)} 晚）`))))),
 
         h('div', { className: 'tg-card' },
-          h('div', { className: 'tg-card-head' }, h('h2', { className: 'tg-h2' }, '住 · 钱')),
+          h('div', { className: 'tg-card-head' },
+            h('span', { className: 'tg-no' }, '03'),
+            h('h2', { className: 'tg-h2' }, '怎么去、怎么玩'),
+            h('span', { className: 'tg-top-spacer' }),
+            h('span', { className: 'tg-tag' }, `${bigWord(basic)} · ${modeWord(basic)}`)),
           h('div', { className: 'tg-grid' },
-            h(Field, { label: '住宿星级' },
-              h('select', {
-                className: 'tg-select',
-                value: String(brief.lodgingStars),
-                onChange: (event) => set({ lodgingStars: Number(event.target.value) }),
-              },
-              h('option', { value: '0' }, '不限星级'),
-              [3, 4, 5].map((star) => h('option', { key: star, value: String(star) }, `${star} 星及以上`)))),
-            h(Field, { label: '每间每晚不超过' },
-              h(NumInput, { value: brief.lodgingPrice, onChange: (value) => set({ lodgingPrice: Math.max(80, value) }), suffix: '元' })),
+            h(Field, { label: '大交通', full: true },
+              h(Seg, { value: basic.big, options: BIG_OPTIONS, onChange: (value) => set({ big: value }) })),
+            showSmall ? h(Field, { label: '当地交通', hint: '抵达后怎么玩' },
+              h(Seg, { value: basic.small, options: SMALL_OPTIONS, onChange: (value) => set({ small: value }) })) : null,
+            isDrive ? h(Field, { label: '车辆', hint: basic.big !== 'drive' ? '飞机/火车抵达后按租车计' : '自有车' },
+              h('div', { className: 'tg-row' },
+                h(Seg, { value: basic.car, options: [{ value: 'fuel', label: '油车' }, { value: 'ev', label: '电车' }, { value: 'hybrid', label: '混动' }], onChange: (value) => set({ car: value }) }),
+                basic.car === 'ev' ? h(Num, { value: basic.evRange, min: 100, max: 1200, onChange: (value) => set({ evRange: Math.max(100, value) }), suffix: 'km 续航' }) : null)) : null,
+            isDrive ? h(Field, { label: '高速免费', hint: '落在春节/清明/五一/国庆窗口时自动按 0 估算' },
+              h('div', { className: 'tg-row' },
+                h('button', {
+                  type: 'button',
+                  className: 'tg-chip',
+                  'data-on': String(basic.freeHighway),
+                  onClick: () => set({ freeHighway: !basic.freeHighway }),
+                }, basic.freeHighway ? '按免费算' : '按收费算'))) : null,
+            isDrive ? h(Field, { label: '露营 / 住车上', full: true },
+              h('div', { className: 'tg-row', style: { marginBottom: '10px' } },
+                h(Seg, { value: basic.camp, options: CAMP_OPTIONS, onChange: (value) => set({ camp: value, campMin: value === 'none' ? 0 : 1, campMax: value === 'all' ? nightCount(basic) : Math.min(nightCount(basic), 2) }) })),
+              basic.camp === 'partial' ? h('div', { className: 'tg-row' },
+                h('span', { className: 'tg-hint' }, '露营晚数'),
+                h(Num, { value: basic.campMin, min: 0, max: nightCount(basic), onChange: (value) => set({ campMin: Math.max(0, Math.min(value, basic.campMax)) }), suffix: '晚到' }),
+                h(Num, { value: basic.campMax, min: 0, max: nightCount(basic), onChange: (value) => set({ campMax: Math.max(basic.campMin, Math.min(value, nightCount(basic))) }), suffix: '晚' }),
+                h('span', { className: 'tg-hint' }, '地点'),
+                h(Seg, { value: basic.campPref, options: CAMP_PREF, onChange: (value) => set({ campPref: value }) })) : null) : null)),
+
+        h('div', { className: 'tg-card' },
+          h('div', { className: 'tg-card-head' },
+            h('span', { className: 'tg-no' }, '04'),
+            h('h2', { className: 'tg-h2' }, '住得怎么样、谁去'),
+            h('span', { className: 'tg-top-spacer' }),
+            h('span', { className: 'tg-tag' }, `${basic.star ? STAR_OPTIONS.find((item) => item.value === basic.star).label : '不限星级'} · ${hotelAvg(basic)} 元/间`)),
+          h('div', { className: 'tg-grid' },
+            h(Field, { label: '星级要求', full: true },
+              h(Seg, { value: basic.star, options: STAR_OPTIONS, onChange: (value) => set({ star: value, priceCap: basic.priceCapAuto ? (STAR_AVG[value] || 0) : basic.priceCap }) })),
+            h(Field, { label: '单间夜单价上限', hint: basic.star === 0 ? '不限星级时不需要填' : '空白表示按星级均价' },
+              h(Num, { value: basic.priceCap, min: 0, max: 6000, onChange: (value) => set({ priceCap: Math.max(0, value), priceCapAuto: false }), suffix: '元', placeholder: '不限' })),
             h(Field, { label: '星级和价格打架时' },
-              h(Segmented, {
-                value: brief.lodgingPriority,
-                options: [{ value: 'stars', label: '先保星级' }, { value: 'price', label: '先保价格' }],
-                onChange: (value) => set({ lodgingPriority: value }),
+              h(Seg, {
+                value: basic.conflict,
+                options: [{ value: 'price', label: '价格优先' }, { value: 'star', label: '星级优先' }],
+                onChange: (value) => set({ conflict: value }),
               })),
-            h(Field, { label: '人均预算', hint: '含往返大交通' },
-              h(NumInput, { value: brief.budget, onChange: (value) => set({ budget: Math.max(200, value) }), suffix: '元/人' }))
-          )),
-
-        h('div', { className: 'tg-card' },
-          h('div', { className: 'tg-card-head' }, h('h2', { className: 'tg-h2' }, '小东西')),
-          h('div', { className: 'tg-grid' },
-            h(Field, { label: '要带的一次性用品', hint: '会按人数 × 天数算数量，写进清单' },
-              h('div', { className: 'tg-chips' },
-                [['underwear', '一次性内衣裤'], ['socks', '一次性袜子'], ['wipes', '酒精棉片'], ['mattress', '一次性床垫']].map(([key, label]) => h(Chip, {
-                  key,
-                  active: brief.oneTime[key],
-                  onClick: () => setOneTime(key, !brief.oneTime[key]),
-                }, label)))),
-            h(Field, { label: '其他要求', hint: '例如「带 5 岁小孩，每天别超过 4 小时车程」' },
+            h(Field, { label: '出行年龄', hint: '多选；含老年时单日车程压到 250 km', full: true },
+              h('div', { className: 'tg-chips' }, AGE_OPTIONS.map((option) => h('button', {
+                key: option.value,
+                type: 'button',
+                className: 'tg-chip',
+                'data-on': String(basic.ages.includes(option.value)),
+                onClick: () => {
+                  const next = basic.ages.includes(option.value)
+                    ? basic.ages.filter((age) => age !== option.value)
+                    : [...basic.ages, option.value]
+                  set({ ages: next.length ? next : [option.value] })
+                },
+              }, option.label)))),
+            h(Field, { label: '旅行强度' },
+              h(Seg, { value: basic.intensity, options: INTENSITY_OPTIONS, onChange: (value) => set({ intensity: value }) })),
+            h(Field, { label: '旅拍' },
+              h(Seg, { value: basic.photo, options: [{ value: false, label: '不需要' }, { value: true, label: '需要跟拍' }], onChange: (value) => set({ photo: value }) })),
+            h(Field, { label: '要带的一次性用品', full: true, hint: '数量按「天数 × 人数」算好' },
+              h('div', { className: 'tg-chips' }, [
+                ['underwear', '一次性内衣裤'],
+                ['socks', '一次性袜子'],
+                ['wipes', '酒精棉片'],
+                ['mattress', '一次性床垫'],
+              ].map(([key, label]) => h('button', {
+                key,
+                type: 'button',
+                className: 'tg-chip',
+                'data-on': String(basic.dis[key]),
+                onClick: () => set({ dis: { ...basic.dis, [key]: !basic.dis[key] } }),
+              }, label)))),
+            h(Field, { label: '其他要求', full: true },
               h('textarea', {
                 className: 'tg-textarea',
-                value: brief.extra,
-                placeholder: '想避开人多的景点、想拍星空、有人晕车……',
-                onChange: (event) => set({ extra: event.target.value }),
-              })))
-        ),
+                placeholder: '例：带 3 岁小孩、想看日照金山、不吃辣、必须有一天纯休息',
+                maxLength: 200,
+                value: basic.other,
+                onChange: (event) => set({ other: event.target.value }),
+              })))) ,
 
-        h('div', { className: 'tg-card' },
-          h('div', { className: 'tg-summary-line' },
-            h('span', null, '出发 ', h('b', null, prettyDate(brief.startDate))),
-            h('span', null, '天数 ', h('b', null, flexible ? `${brief.daysMin}–${brief.daysMax} 天` : `${brief.daysMin} 天`)),
-            h('span', null, '人数 ', h('b', null, `${brief.peopleTotal} 人 · ${rooms} 间房`)),
-            h('span', null, '交通 ', h('b', null, brief.transport === 'self-drive' ? (brief.fuel === 'ev' ? '电车自驾' : '油车自驾') : '公共交通')),
-            h('span', null, '人群 ', h('b', null, CROWD_TEXT[brief.crowd])),
-            h('span', null, '强度 ', h('b', null, INTENSITY_TEXT[brief.intensity])),
-            h('span', null, '人均预算 ', h('b', null, money(brief.budget)))),
-          h('div', { className: 'tg-footer' },
-            busy === 'skeleton' ? h(Busy, { text: '正在翻地图、排路线…' }) : null,
-            h('button', {
-              className: 'tg-btn tg-btn-primary',
-              disabled: !ready || Boolean(busy),
-              onClick: onGenerate,
-            }, flexible ? '生成两个路线方案 →' : '生成路线骨架 →')),
-          h('div', { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '10px', gap: '10px', flexWrap: 'wrap' } },
-            h('button', { type: 'button', className: 'tg-mini', disabled: Boolean(busy), onClick: onLoadSample }, '没有头绪？载入一份示例行程看看 →'),
-            !ready ? h('span', { className: 'tg-hint' }, '先填一个目的地') : null))
-      )
+        h('div', { className: 'tg-card', style: { display: 'flex', alignItems: 'center', gap: '16px', flexWrap: 'wrap' } },
+          h('div', null,
+            h('div', { style: { fontSize: '13px', fontWeight: 700 } }, `${basic.to || '还没填目的地'} · ${dayCount(basic)} 天 · ${peopleTotal} 人 · ${rooms} 间房`),
+            h('div', { className: 'tg-hint' }, `${cnDate(basic.start)} 出发 · ${bigWord(basic)} · ${modeWord(basic)} · ${crowdWord(basic)} · ${intensityWord(basic)}`)),
+          h('span', { className: 'tg-top-spacer' }),
+          busy ? h('span', { className: 'tg-busy' }, h('span', { className: 'tg-spin' }), '正在排路线…') : null,
+          h(Btn, { onClick: onGenerate, disabled: !canGo || Boolean(busy) }, basic.rangeMode ? '生成两套路线 →' : '生成路线骨架 →')))
     }
 
-    // ---------------------------------------------------------------- step 2
+    // ---------------------------------------------------------------- skeleton
 
-    function SkeletonStep({ doc, onRegenerate, onChoose, busy, error }) {
-      const plans = Array.isArray(doc.plans) ? doc.plans : []
-      return h('div', null,
-        Style(),
+    function SkeletonScreen({ trip, onChoose, onRegenerate, busy, error }) {
+      const plans = trip.plans || []
+      const maxKmCap = trip.basic.ages.includes('senior') ? 250 : ({ relaxed: 250, balanced: 350, packed: 450 }[trip.basic.intensity] || 350)
+      return h('div', { className: 'tg-fade' },
+        error ? h('div', { className: 'tg-note tg-note-danger', style: { marginBottom: '16px' } }, h('span', null, error)) : null,
         h('div', { className: 'tg-card' },
           h('div', { className: 'tg-card-head' },
-            h('h2', { className: 'tg-h2' }, doc.title || '路线骨架'),
-            h('span', { className: 'tg-spacer' }),
-            busy === 'skeleton' ? h(Busy, { text: '重新排路线…' }) : null,
-            h('button', { className: 'tg-btn tg-btn-ghost', disabled: Boolean(busy), onClick: onRegenerate }, '换一个骨架')),
-          h('div', { className: 'tg-hint' }, '先确认大方向：走哪几段、每天落脚在哪。细节下一步再填。'),
-          plans.map((plan, index) => h('div', { key: index, className: 'tg-plan', 'data-active': String(doc.planIndex === index), style: { marginTop: '12px' } },
-            h('div', { className: 'tg-row' },
-              h('strong', null, plan.label),
-              h('span', { className: 'tg-tag' }, `${plan.days} 天`),
-              h('span', { className: 'tg-tag' }, `约 ${plan.totalKm} km`),
-              plan.maxAltitude ? h('span', { className: 'tg-tag' }, `最高过夜 ${plan.maxAltitude} m`) : null,
-              h('span', { className: 'tg-spacer' }),
-              h('button', {
-                className: doc.planIndex === index ? 'tg-btn tg-btn-primary' : 'tg-btn',
-                disabled: Boolean(busy),
-                onClick: () => onChoose(index),
-              }, doc.planIndex === index ? '已选这个方案' : '用这个方案')),
-            plan.summary ? h('div', { className: 'tg-hint', style: { marginTop: '6px' } }, plan.summary) : null,
-            h('table', { className: 'tg-route' },
-              h('thead', null, h('tr', null,
-                h('th', null, '天'), h('th', null, '路段'), h('th', null, '里程'), h('th', null, '驾驶'), h('th', null, '落脚'), h('th', null, '看点'))),
-              h('tbody', null, plan.route.map((leg) => h('tr', { key: leg.day },
-                h('td', null, `D${leg.day}`),
-                h('td', null, `${leg.from} → ${leg.to}`),
-                h('td', null, `${leg.km} km`),
-                h('td', null, `${leg.hours} h`),
-                h('td', null, leg.overnight),
-                h('td', null, leg.highlight))))),
-            plan.warnings && plan.warnings.length ? h('ul', { className: 'tg-warn' },
-              plan.warnings.map((warning, warningIndex) => h('li', { key: warningIndex }, warning))) : null,
-            planNotices(plan, doc.brief).map((note, noteIndex) => h('div', {
-              key: `notice-${noteIndex}`,
-              className: 'tg-notice',
-              style: { marginTop: '8px', marginBottom: 0 },
-            }, h('span', { style: { flex: 1 } }, note))))),
-          plans.length === 0 && busy !== 'skeleton' ? h('div', { className: 'tg-hint', style: { marginTop: '12px' } }, '还没有方案，点「换一个骨架」重试。') : null)
-      )
-    }
-
-    // ---------------------------------------------------------------- editors
-
-    function StringsEditor({ items, onChange, placeholder, addLabel }) {
-      const list = Array.isArray(items) ? items : []
-      return h('div', { className: 'tg-list' },
-        list.map((item, index) => h('div', { className: 'tg-item', key: index },
-          h('input', {
-            className: 'tg-input',
-            value: item,
-            placeholder,
-            onChange: (event) => onChange(list.map((entry, entryIndex) => (entryIndex === index ? event.target.value : entry))),
+            h('span', { className: 'tg-no' }, '02'),
+            h('h2', { className: 'tg-h2' }, trip.title || '路线骨架'),
+            h('span', { className: 'tg-top-spacer' }),
+            busy ? h('span', { className: 'tg-busy' }, h('span', { className: 'tg-spin' }), '正在重排…') : null,
+            h(Btn, { ghost: true, sm: true, onClick: onRegenerate, disabled: Boolean(busy) }, '都不满意，重排')),
+          h('p', { className: 'tg-sub' }, '先确认这几天怎么走：走哪几段、每晚落脚在哪、最高过夜海拔多少。'),
+          plans.map((plan, index) => {
+            const maxKm = (plan.route || []).reduce((max, leg) => Math.max(max, num(leg.km)), 0)
+            const over = maxKm > maxKmCap
+            const seniorHigh = trip.basic.ages.includes('senior') && num(plan.maxAltitude) >= 2500
+            return h('div', { key: index, className: 'tg-plan', 'data-on': String(trip.planIndex === index) },
+              h('div', { className: 'tg-row', style: { marginBottom: '8px' } },
+                h('strong', { style: { fontSize: '14px' } }, plan.label),
+                h('span', { className: 'tg-tag' }, `${plan.days} 天`),
+                h('span', { className: 'tg-tag' }, `${plan.totalKm} km`),
+                plan.maxAltitude ? h('span', { className: 'tg-tag' + (plan.maxAltitude >= 2500 ? ' tg-tag-warn' : '') }, `最高过夜 ${plan.maxAltitude} m`) : null,
+                over ? h('span', { className: 'tg-tag tg-tag-warn' }, `最长一天 ${maxKm} km`) : null,
+                h('span', { className: 'tg-top-spacer' }),
+                h(Btn, { sm: true, ghost: trip.planIndex !== index, onClick: () => onChoose(index), disabled: Boolean(busy) },
+                  trip.planIndex === index ? '已选这个方案' : '就用这个方案')),
+              plan.summary ? h('div', { className: 'tg-hint', style: { marginBottom: '10px' } }, plan.summary) : null,
+              h('table', { className: 'tg-table' },
+                h('thead', null, h('tr', null,
+                  ['天', '路段', '里程', '驾驶', '落脚', '看点'].map((title) => h('th', { key: title }, title)))),
+                h('tbody', null, (plan.route || []).map((leg) => h('tr', { key: leg.day },
+                  h('td', { style: { fontVariantNumeric: 'tabular-nums' } }, `D${leg.day}`),
+                  h('td', null, `${leg.from} → ${leg.to}`),
+                  h('td', { style: { fontVariantNumeric: 'tabular-nums' } }, `${leg.km} km`),
+                  h('td', { style: { fontVariantNumeric: 'tabular-nums' } }, `${leg.hours} h`),
+                  h('td', null, leg.overnight),
+                  h('td', { className: 'tg-hint' }, leg.highlight))))),
+              over ? h('div', { className: 'tg-note tg-note-warn', style: { marginTop: '10px' } },
+                h('span', null, `最长一天 ${maxKm} km，超过「${intensityWord(trip.basic)}」的上限 ${maxKmCap} km。可以加一天，或接受这段赶路。`)) : null,
+              seniorHigh ? h('div', { className: 'tg-note tg-note-danger', style: { marginTop: '10px' } },
+                h('span', null, `最高过夜海拔约 ${plan.maxAltitude} m：同行有老人，建议把高海拔那晚换到 2500 m 以下，或出发前做一次高原评估。`)) : null,
+              plan.warnings && plan.warnings.length ? h('div', { style: { marginTop: '10px' } },
+                plan.warnings.map((warning, warningIndex) => h('div', { key: warningIndex, className: 'tg-hint' }, `· ${warning}`))) : null)
           }),
-          h('button', { type: 'button', className: 'tg-x', title: '删掉', onClick: () => onChange(list.filter((entry, entryIndex) => entryIndex !== index)) }, '×'))),
-        h('button', { type: 'button', className: 'tg-add', onClick: () => onChange([...list, '']) }, addLabel || '+ 加一条'))
+          plans.length === 0 && !busy ? h('div', { className: 'tg-empty' }, '还没有方案，点右上角重排一次。') : null))
     }
 
-    function StopsEditor({ stops, onChange, people }) {
-      const list = Array.isArray(stops) ? stops : []
-      const update = (index, partial) => onChange(list.map((stop, stopIndex) => (stopIndex === index ? { ...stop, ...partial } : stop)))
-      return h('div', { className: 'tg-list' },
-        list.map((stop, index) => h('div', { className: 'tg-item', key: index },
-          h('input', { className: 'tg-input', value: stop.name, placeholder: '景点名', onChange: (event) => update(index, { name: event.target.value }) }),
-          h('span', { className: 'tg-row' },
-            h('input', { className: 'tg-input tg-num', type: 'number', value: String(stop.ticket ?? 0), onChange: (event) => update(index, { ticket: Number(event.target.value) }) }),
-            h('span', { className: 'tg-hint' }, `元/人 ×${people}`)),
-          h('span', { className: 'tg-row' },
-            h('input', { className: 'tg-input tg-num', type: 'number', value: String(stop.hours ?? 0), onChange: (event) => update(index, { hours: Number(event.target.value) }) }),
-            h('span', { className: 'tg-hint' }, '小时')),
-          h('input', { className: 'tg-input', value: stop.note || '', placeholder: '怎么玩 / 注意什么', onChange: (event) => update(index, { note: event.target.value }) }),
-          h('button', { type: 'button', className: 'tg-x', title: '删掉', onClick: () => onChange(list.filter((entry, entryIndex) => entryIndex !== index)) }, '×'))),
-        h('button', {
-          type: 'button',
-          className: 'tg-add',
-          onClick: () => onChange([...list, { name: '', ticket: 0, hours: 1, estimate: true, note: '', booking: '' }]),
-        }, '+ 加一个景点'))
+    // ---------------------------------------------------------------- days
+
+    function Edit({ value, onChange, placeholder, type, style }) {
+      return h('input', {
+        className: 'tg-edit',
+        type: type || 'text',
+        value: value == null ? '' : String(value),
+        placeholder: placeholder || '点击修改',
+        style,
+        onChange: (event) => onChange(event.target.value),
+      })
     }
 
-    function FoodEditor({ food, onChange, people }) {
-      const list = Array.isArray(food) ? food : []
-      const update = (index, partial) => onChange(list.map((meal, mealIndex) => (mealIndex === index ? { ...meal, ...partial } : meal)))
-      return h('div', { className: 'tg-list' },
-        list.map((meal, index) => h('div', { className: 'tg-item', key: index },
-          h('input', { className: 'tg-input', value: meal.name, placeholder: '店名或吃什么', onChange: (event) => update(index, { name: event.target.value }) }),
-          h('input', { className: 'tg-input', style: { flex: '0 1 90px' }, value: meal.meal || '', placeholder: '午饭', onChange: (event) => update(index, { meal: event.target.value }) }),
-          h('span', { className: 'tg-row' },
-            h('input', { className: 'tg-input tg-num', type: 'number', value: String(meal.perPerson ?? 0), onChange: (event) => update(index, { perPerson: Number(event.target.value) }) }),
-            h('span', { className: 'tg-hint' }, `元/人 ×${people}`)),
-          h('input', { className: 'tg-input', value: meal.note || '', placeholder: '招牌菜 / 排队情况', onChange: (event) => update(index, { note: event.target.value }) }),
-          h('button', { type: 'button', className: 'tg-x', title: '删掉', onClick: () => onChange(list.filter((entry, entryIndex) => entryIndex !== index)) }, '×'))),
-        h('button', {
-          type: 'button',
-          className: 'tg-add',
-          onClick: () => onChange([...list, { name: '', meal: '', perPerson: 50, note: '', estimate: true }]),
-        }, '+ 加一顿'))
+    function daySpent(day, basic) {
+      const p = people(basic)
+      const transport = num(day.transport && day.transport.cost) + num(day.transport && day.transport.tolls)
+      const tickets = (day.stops || []).reduce((sum, stop) => sum + num(stop.ticket), 0) * p
+      const meals = (day.food || []).reduce((sum, meal) => sum + num(meal.perPerson), 0) * p
+      const stay = day.stay && day.stay.sameAsPrevious ? 0 : num(day.stay && day.stay.pricePerRoom) * Math.max(1, num(day.stay && day.stay.rooms, roomsTotal(basic))) * Math.max(0, num(day.stay && day.stay.nights, 1))
+      return { transport, tickets, meals, stay, total: transport + tickets + meals + stay }
     }
 
-    function ChargingEditor({ charging, onChange }) {
-      const list = Array.isArray(charging) ? charging : []
-      const update = (index, partial) => onChange(list.map((stop, stopIndex) => (stopIndex === index ? { ...stop, ...partial } : stop)))
-      return h('div', { className: 'tg-list' },
-        list.map((stop, index) => h('div', { className: 'tg-item', key: index },
-          h('input', { className: 'tg-input', value: stop.place, placeholder: '充电/加油位置', onChange: (event) => update(index, { place: event.target.value }) }),
-          h('span', { className: 'tg-row' },
-            h('input', { className: 'tg-input tg-num', type: 'number', value: String(stop.minutes ?? 0), onChange: (event) => update(index, { minutes: Number(event.target.value) }) }),
-            h('span', { className: 'tg-hint' }, '分钟')),
-          h('button', { type: 'button', className: 'tg-x', title: '删掉', onClick: () => onChange(list.filter((entry, entryIndex) => entryIndex !== index)) }, '×'))),
-        h('button', {
-          type: 'button',
-          className: 'tg-add',
-          onClick: () => onChange([...list, { place: '', minutes: 30, note: '' }]),
-        }, '+ 加一个补能点'))
-    }
-
-    // ---------------------------------------------------------------- step 3
-
-    function WeatherStrip({ weather, date, onRefresh }) {
-      const retry = onRefresh
-        ? h('button', { type: 'button', className: 'tg-mini', style: { marginLeft: 'auto' }, onClick: onRefresh }, '查天气')
-        : null
-      if (!weather) {
-        return h('div', { className: 'tg-weather tg-weather-empty' },
-          h('span', null, `${prettyDate(date)} · 天气未获取`),
-          retry)
-      }
-      if (!weather.available) {
-        return h('div', { className: 'tg-weather tg-weather-empty' },
-          h('span', null, `${prettyDate(date)} · ${weather.message || '暂无天气'}`),
-          retry)
-      }
-      return h('div', { className: 'tg-weather' },
-        h('span', { className: 'tg-weather-emoji' }, weather.emoji),
-        h('span', null, weather.text),
-        weather.tmin != null && weather.tmax != null ? h('span', { className: 'tg-weather-temp' }, `${weather.tmin}° ~ ${weather.tmax}°`) : null,
-        weather.pop != null ? h('span', { className: 'tg-hint' }, `降水 ${weather.pop}%`) : null,
-        weather.wind != null ? h('span', { className: 'tg-hint' }, `风 ${weather.wind} km/h`) : null,
-        h('span', { className: 'tg-weather-src' }, `${weather.resolved || weather.city} · open-meteo`))
-    }
-
-    function DayCard({ index, day, date, brief, weather, locked, confirmed, busy, batchRunning, onChange, onRegenerate, onToggleLock, onConfirm, onRefreshWeather }) {
-      const [open, setOpen] = useState(true)
-      if (!day) {
-        return h('div', { className: 'tg-card tg-day' },
-          h('div', { className: 'tg-day-head' },
-            h('div', { className: 'tg-day-badge' }, `D${index}`),
-            h('div', { className: 'tg-day-titles' },
-              h('div', { className: 'tg-day-title' }, `第 ${index} 天 · ${prettyDate(date)}`),
-              h('div', { className: 'tg-day-meta' }, '还在生成…')),
-            busy ? h(Busy, { text: '正在排这一天' }) : h('button', { className: 'tg-btn', disabled: Boolean(batchRunning), onClick: onRegenerate }, '生成这一天')))
-      }
+    function DayCard({ index, day, date, basic, weather, locked, confirmed, busy, onChange, onRegenerate, onLock, onConfirm, onWeather }) {
       const patch = (partial) => onChange({ ...day, ...partial })
       const patchNested = (key, partial) => onChange({ ...day, [key]: { ...(day[key] || {}), ...partial } })
-      const cost = dayCost(day, brief)
-      return h('div', { className: 'tg-card tg-day', 'data-confirmed': String(Boolean(confirmed)) },
-        h('div', { className: 'tg-day-head' },
-          h('div', { className: 'tg-day-badge' }, `D${index}`),
-          h('div', { className: 'tg-day-titles' },
-            h('div', { className: 'tg-day-title' }, day.title || `第 ${index} 天`),
-            h('div', { className: 'tg-day-meta' },
-              [prettyDate(date), day.city, day.altitude ? `海拔 ${day.altitude} m` : null, `当日花费 ${money(cost.total)}`, locked ? '已锁定' : null].filter(Boolean).join(' · '))),
-          h('div', { className: 'tg-day-actions' },
-            h('button', { className: 'tg-mini', onClick: () => setOpen(!open) }, open ? '收起' : '展开'),
-            h('button', { className: 'tg-mini', onClick: onToggleLock }, locked ? '🔒 已锁定' : '🔓 锁定'),
-            h('button', { className: 'tg-mini', disabled: Boolean(busy) || Boolean(batchRunning), onClick: onRegenerate }, '⟳ 重写'),
-            h('button', { className: 'tg-mini tg-mini-primary', onClick: onConfirm }, confirmed ? '✓ 已确认' : '确认这一天'))),
-        open ? h('div', { className: 'tg-day-body' },
-          h('div', { className: 'tg-sec' }, h(WeatherStrip, {
-            weather,
-            date,
-            onRefresh: batchRunning ? undefined : onRefreshWeather,
-          })),
-
-          brief.crowd === 'senior' ? h('div', { className: 'tg-sec' },
-            h(AltitudeWarning, { altitude: day.altitude, city: day.city })) : null,
+      const cost = daySpent(day, basic)
+      const senior = basic.ages.includes('senior')
+      return h('div', { className: 'tg-ticket tg-fade' },
+        h('div', { className: 'tg-ticket-head' },
+          h('div', { className: 'tg-day-badge' }, `DAY ${String(index).padStart(2, '0')}`),
+          h('div', { style: { flex: 1, minWidth: 0 } },
+            h('div', { className: 'tg-ticket-title' }, day.title || `第 ${index} 天`),
+            h('div', { className: 'tg-ticket-meta' },
+              [cnDate(date), day.city, day.altitude ? `海拔 ${day.altitude} m` : null, `当日约 ${money(cost.total)}`].filter(Boolean).join(' · '))),
+          h('div', { className: 'tg-row' },
+            h(Btn, { ghost: true, sm: true, onClick: onLock }, locked ? '已锁定' : '锁定'),
+            h(Btn, { ghost: true, sm: true, onClick: onRegenerate, disabled: Boolean(busy) }, busy ? '重排中…' : '重排'),
+            h(Btn, { sm: true, onClick: onConfirm }, confirmed ? '已确认' : '确认这天'))),
+        confirmed ? h('div', { className: 'tg-stamp' }, 'CONFIRMED') : null,
+        h('div', { className: 'tg-ticket-body' },
+          h('div', { className: 'tg-sec' },
+            h('div', { className: 'tg-weather' },
+              weather && weather.available
+                ? h('span', null, `${weather.emoji} ${weather.text}　${weather.tmin}° ~ ${weather.tmax}°　降水 ${weather.pop}%`)
+                : h('span', { className: 'tg-hint' }, weather && weather.message ? weather.message : '天气未获取'),
+              h('span', { className: 'tg-top-spacer' }),
+              h('button', { type: 'button', className: 'tg-link', onClick: onWeather }, '查天气'))),
 
           h('div', { className: 'tg-sec' },
-            h('div', { className: 'tg-sec-label' }, '出发'),
+            h('div', { className: 'tg-sec-title' }, '出发'),
             h('div', { className: 'tg-row' },
-              h('input', {
-                className: 'tg-input', style: { flex: '0 0 96px', textAlign: 'center' }, value: day.departure.time,
-                placeholder: '07:30',
-                onChange: (event) => patchNested('departure', { time: event.target.value }),
-              }),
-              h('input', {
-                className: 'tg-input', value: day.departure.reason, placeholder: '为什么这个点出发',
-                onChange: (event) => patchNested('departure', { reason: event.target.value }),
-              }))),
+              h(Edit, { value: day.departure && day.departure.time, onChange: (value) => patchNested('departure', { time: value }), style: { width: '96px', textAlign: 'center' } }),
+              h(Edit, { value: day.departure && day.departure.reason, onChange: (value) => patchNested('departure', { reason: value }), placeholder: '为什么这个点出发' }))),
 
           h('div', { className: 'tg-sec' },
-            h('div', { className: 'tg-sec-label' }, '怎么走 ', day.transport.estimate ? h('span', { className: 'tg-tag tg-tag-est' }, '估算') : null),
-            h('div', { className: 'tg-row', style: { marginBottom: '8px' } },
-              h('input', {
-                className: 'tg-input', style: { flex: '0 0 110px' }, value: day.transport.mode, placeholder: '自驾 / 高铁',
-                onChange: (event) => patchNested('transport', { mode: event.target.value }),
-              }),
-              h('span', { className: 'tg-row' },
-                h('input', { className: 'tg-input tg-num', type: 'number', value: String(day.transport.km), onChange: (event) => patchNested('transport', { km: Number(event.target.value) }) }),
-                h('span', { className: 'tg-hint' }, 'km')),
-              h('span', { className: 'tg-row' },
-                h('input', { className: 'tg-input tg-num', type: 'number', value: String(day.transport.hours), onChange: (event) => patchNested('transport', { hours: Number(event.target.value) }) }),
-                h('span', { className: 'tg-hint' }, '小时')),
-              h('span', { className: 'tg-row' },
-                h('span', { className: 'tg-hint' }, '车/电费'),
-                h('input', { className: 'tg-input tg-num', type: 'number', value: String(day.transport.cost), onChange: (event) => patchNested('transport', { cost: Number(event.target.value) }) })),
-              h('span', { className: 'tg-row' },
-                h('span', { className: 'tg-hint' }, '过路费'),
-                h('input', { className: 'tg-input tg-num', type: 'number', value: String(day.transport.tolls), onChange: (event) => patchNested('transport', { tolls: Number(event.target.value) }) }))),
-            h('textarea', {
-              className: 'tg-textarea', value: day.transport.detail, placeholder: '走哪条路、坐哪趟车、票价',
-              onChange: (event) => patchNested('transport', { detail: event.target.value }),
-            }),
-            day.transport.charging.length ? h('div', { style: { marginTop: '8px' } },
-              h('div', { className: 'tg-hint', style: { marginBottom: '6px' } }, '补能点'),
-              h(ChargingEditor, { charging: day.transport.charging, onChange: (charging) => patchNested('transport', { charging }) })) : null),
+            h('div', { className: 'tg-sec-title' }, '怎么走'),
+            h('div', { className: 'tg-row', style: { marginBottom: '6px' } },
+              h(Edit, { value: day.transport && day.transport.mode, onChange: (value) => patchNested('transport', { mode: value }), style: { width: '120px' } }),
+              h('span', { className: 'tg-hint' }, `${num(day.transport && day.transport.km)} km · ${num(day.transport && day.transport.hours)} h`),
+              h('span', { className: 'tg-top-spacer' }),
+              h('span', { className: 'tg-hint' }, `${money(num(day.transport && day.transport.cost) + num(day.transport && day.transport.tolls))}（估算）`)),
+            h(Edit, { value: day.transport && day.transport.detail, onChange: (value) => patchNested('transport', { detail: value }), placeholder: '走哪条路、坐哪趟车、票价' })),
 
           h('div', { className: 'tg-sec' },
-            h('div', { className: 'tg-sec-label' }, '玩什么 ',
-              h('span', { className: 'tg-tag' }, `门票合计 ${money(cost.tickets)}`)),
-            h(StopsEditor, { stops: day.stops, people: brief.peopleTotal, onChange: (stops) => patch({ stops }) })),
+            h('div', { className: 'tg-sec-title' }, `景点 · 门票 ${money(cost.tickets)}（估算）`),
+            (day.stops || []).map((stop, stopIndex) => h('div', { key: stopIndex, className: 'tg-row', style: { padding: '4px 0' } },
+              h(Edit, { value: stop.name, onChange: (value) => patch({ stops: day.stops.map((item, i) => (i === stopIndex ? { ...item, name: value } : item)) }) }),
+              h('span', { className: 'tg-hint' }, `${money(stop.ticket)}/人`),
+              h('span', { className: 'tg-hint' }, `玩 ${stop.hours} h`),
+              h(Edit, { value: stop.note, onChange: (value) => patch({ stops: day.stops.map((item, i) => (i === stopIndex ? { ...item, note: value } : item)) }), placeholder: '怎么玩 / 要预约吗', style: { flex: 1 } })))),
 
           h('div', { className: 'tg-sec' },
-            h('div', { className: 'tg-sec-label' }, '吃什么 ',
-              h('span', { className: 'tg-tag' }, `餐费 ${money(cost.food)}`)),
-            h(FoodEditor, { food: day.food, people: brief.peopleTotal, onChange: (food) => patch({ food }) })),
+            h('div', { className: 'tg-sec-title' }, `吃饭 · 约 ${money(cost.meals)}（估算）`),
+            (day.food || []).map((meal, mealIndex) => h('div', { key: mealIndex, className: 'tg-row', style: { padding: '4px 0' } },
+              h('span', { className: 'tg-tag' }, meal.meal || '一餐'),
+              h(Edit, { value: meal.name, onChange: (value) => patch({ food: day.food.map((item, i) => (i === mealIndex ? { ...item, name: value } : item)) }) }),
+              h('span', { className: 'tg-hint' }, `人均 ${money(meal.perPerson)}`)))),
 
           h('div', { className: 'tg-sec' },
-            h('div', { className: 'tg-sec-label' }, '住哪儿 ',
-              h('span', { className: 'tg-tag' }, `住宿 ${money(cost.stay)}`)),
-            h('div', { className: 'tg-row', style: { marginBottom: '8px' } },
-              h('input', { className: 'tg-input', value: day.stay.name, placeholder: '酒店或区域', onChange: (event) => patchNested('stay', { name: event.target.value }) }),
-              h('input', { className: 'tg-input', style: { flex: '0 0 120px' }, value: day.stay.city, placeholder: '城市', onChange: (event) => patchNested('stay', { city: event.target.value }) })),
-            h('div', { className: 'tg-row', style: { marginBottom: '8px' } },
-              h('span', { className: 'tg-row' },
-                h('span', { className: 'tg-hint' }, '每间'),
-                h('input', { className: 'tg-input tg-num', type: 'number', value: String(day.stay.pricePerRoom), onChange: (event) => patchNested('stay', { pricePerRoom: Number(event.target.value) }) })),
-              h('span', { className: 'tg-row' },
-                h('span', { className: 'tg-hint' }, '间数'),
-                h('input', { className: 'tg-input tg-num', type: 'number', value: String(day.stay.rooms), onChange: (event) => patchNested('stay', { rooms: Number(event.target.value) }) })),
-              h('span', { className: 'tg-row' },
-                h('span', { className: 'tg-hint' }, '住几晚'),
-                h('input', { className: 'tg-input tg-num', type: 'number', value: String(day.stay.nights), onChange: (event) => patchNested('stay', { nights: Number(event.target.value) }) })),
-              h('label', { className: 'tg-check', style: { padding: 0 } },
-                h('input', { type: 'checkbox', checked: Boolean(day.stay.sameAsPrevious), onChange: (event) => patchNested('stay', { sameAsPrevious: event.target.checked, nights: event.target.checked ? 0 : Math.max(1, day.stay.nights) }) }),
-                h('span', { className: 'tg-hint' }, '和前一天同一家（不重复计费）'))),
-            h('input', { className: 'tg-input', value: day.stay.reason, placeholder: '为什么住这里', onChange: (event) => patchNested('stay', { reason: event.target.value }) })),
+            h('div', { className: 'tg-sec-title' }, `住宿 · ${money(cost.stay)}（估算）`),
+            h('div', { className: 'tg-row' },
+              h(Edit, { value: day.stay && day.stay.name, onChange: (value) => patchNested('stay', { name: value }) }),
+              h('span', { className: 'tg-hint' }, `${num(day.stay && day.stay.pricePerRoom)} 元/间 × ${num(day.stay && day.stay.rooms)} 间 × ${num(day.stay && day.stay.nights)} 晚`)),
+            h(Edit, { value: day.stay && day.stay.reason, onChange: (value) => patchNested('stay', { reason: value }), placeholder: '为什么住这儿' })),
 
-          day.packing.length ? h('div', { className: 'tg-sec' },
-            h('div', { className: 'tg-sec-label' }, '今天要带'),
-            h(StringsEditor, { items: day.packing, placeholder: '防晒霜', addLabel: '+ 加一件', onChange: (packing) => patch({ packing }) })) : null,
+          senior && num(day.altitude) >= 2500 ? h('div', { className: 'tg-note tg-note-danger' },
+            h('div', null,
+              h('b', null, `高海拔提醒：今晚住 ${day.city || '这里'}，海拔约 ${day.altitude} m`),
+              h('div', { className: 'tg-hint', style: { marginTop: '4px' } }, '当晚不洗澡、不饮酒、慢动作；备氧气罐。出现呕吐、意识模糊或呼吸困难，立即下撤到 2500 m 以下并就医。'))) : null,
 
-          day.tips.length ? h('div', { className: 'tg-sec' },
-            h('div', { className: 'tg-sec-label' }, '小贴士'),
-            h(StringsEditor, { items: day.tips, placeholder: '第一晚别洗澡', addLabel: '+ 加一条', onChange: (tips) => patch({ tips }) })) : null,
+          (day.packing || []).length ? h('div', { className: 'tg-sec' },
+            h('div', { className: 'tg-sec-title' }, '今天要带'),
+            h('div', { className: 'tg-chips' }, day.packing.map((item, packIndex) => h('span', { key: packIndex, className: 'tg-tag' }, item)))) : null,
 
-          h('div', { className: 'tg-sec' },
-            h('div', { className: 'tg-kv' },
-              h('span', null, '交通 ', h('b', null, money(cost.transport))),
-              h('span', null, '门票 ', h('b', null, money(cost.tickets))),
-              h('span', null, '吃饭 ', h('b', null, money(cost.food))),
-              h('span', null, '住宿 ', h('b', null, money(cost.stay))),
-              h('span', { className: 'tg-spacer' }),
-              h('span', null, '当天合计 ', h('b', null, money(cost.total))))))
-        : null)
+          (day.tips || []).length ? h('div', { className: 'tg-sec' },
+            h('div', { className: 'tg-sec-title' }, '小贴士'),
+            day.tips.map((tip, tipIndex) => h('div', { key: tipIndex, className: 'tg-hint' }, `· ${tip}`))) : null))
     }
 
-    function DayStep({ doc, plan, busy, error, onGenerateAll, onGenerateDay, onPatchDay, onToggleLock, onConfirm, onBack, onNext, onRefreshWeather }) {
-      const total = plan.route.length
-      const confirmedCount = plan.route.filter((leg) => doc.confirmed[leg.day]).length
-      const allConfirmed = confirmedCount === total && total > 0
-      return h('div', null,
-        Style(),
+    function DaysScreen({ trip, plan, busy, error, onPatchDay, onLock, onConfirm, onRegenerate, onWeather, onGenerateAll, onStop, onNext, onBack }) {
+      const [active, setActive] = useState(1)
+      const legs = plan.route || []
+      const confirmedCount = legs.filter((leg) => trip.confirmed[leg.day]).length
+      const allConfirmed = legs.length > 0 && confirmedCount === legs.length
+      const current = legs.find((leg) => leg.day === active) || legs[0]
+      const index = current ? current.day : 1
+      const day = trip.days[index]
+      const date = addDays(trip.basic.start, index - 1)
+      return h('div', { className: 'tg-fade' },
+        error ? h('div', { className: 'tg-note tg-note-danger', style: { marginBottom: '16px' } }, h('span', null, error)) : null,
         h('div', { className: 'tg-card' },
           h('div', { className: 'tg-card-head' },
-            h('h2', { className: 'tg-h2' }, `${doc.title || '行程'} · ${plan.label}`),
-            h('span', { className: 'tg-tag' }, `${confirmedCount}/${total} 已确认`),
-            h('span', { className: 'tg-tag' }, `${CROWD_TEXT[doc.brief.crowd] || ''} · ${INTENSITY_TEXT[doc.brief.intensity] || ''}`),
-            h('span', { className: 'tg-spacer' }),
-            h('button', { className: 'tg-btn tg-btn-ghost', onClick: onBack, disabled: Boolean(busy) }, '← 换骨架'),
-            h('button', { className: 'tg-btn', onClick: onGenerateAll, disabled: Boolean(busy) }, '生成未确认的天')),
-          h('div', { className: 'tg-hint' }, '每天都可以改：改完点「确认这一天」。锁定的天不会被批量重写。')),
-        plan.route.map((leg) => {
-          const date = dayDate(doc.brief, leg.day)
-          const stored = doc.weather[leg.day]
-          const weather = stored && stored.date === date ? stored : undefined
-          return h(DayCard, {
-            key: leg.day,
-            index: leg.day,
-            day: doc.days[leg.day],
-            date,
-            brief: doc.brief,
-            weather,
-            locked: Boolean(doc.locks[leg.day]),
-            confirmed: Boolean(doc.confirmed[leg.day]),
-            busy: busy === `day:${leg.day}` || busy === `weather:${leg.day}`,
-            batchRunning: busy === 'all',
-            onChange: (next) => onPatchDay(leg.day, next),
-            onRegenerate: () => onGenerateDay(leg.day),
-            onToggleLock: () => onToggleLock(leg.day),
-            onConfirm: () => onConfirm(leg.day),
-            onRefreshWeather: () => onRefreshWeather(leg.day),
-          })
-        }),
-        h('div', { className: 'tg-footer' },
-          busy ? h(Busy, { text: '模型正在排行程…' }) : null,
-          h('button', { className: 'tg-btn tg-btn-primary', disabled: !allConfirmed, onClick: onNext }, allConfirmed ? '去生成出门清单 →' : `还有 ${total - confirmedCount} 天没确认`)))
+            h('span', { className: 'tg-no' }, '03'),
+            h('h2', { className: 'tg-h2' }, `${trip.title || '行程'} · ${plan.label}`),
+            h('span', { className: 'tg-top-spacer' }),
+            h('span', { className: 'tg-tag' }, `${confirmedCount}/${legs.length} 已确认`),
+            busy ? h(Btn, { ghost: true, sm: true, onClick: onStop }, '停止') : null,
+            h(Btn, { ghost: true, sm: true, onClick: onGenerateAll, disabled: Boolean(busy) }, '生成未确认的天')),
+          h('p', { className: 'tg-sub' }, '一天一张车票：改到满意就点「确认这天」，锁定的天不会被批量重排覆盖。')),
+        h('div', { className: 'tg-day' },
+          h('div', { className: 'tg-timeline' }, legs.map((leg) => {
+            const state = trip.locks[leg.day] ? 'locked' : trip.confirmed[leg.day] ? 'done' : trip.days[leg.day] ? 'ready' : 'todo'
+            return h('button', {
+              key: leg.day,
+              type: 'button',
+              className: 'tg-tl-item',
+              'data-on': String(leg.day === index),
+              'data-state': state,
+              onClick: () => setActive(leg.day),
+            },
+            h('span', { className: 'tg-tl-dot' }),
+            h('span', null, `D${leg.day} ${leg.from} → ${leg.to}`))
+          })),
+          h('div', null,
+            day
+              ? h(DayCard, {
+                index,
+                day,
+                date,
+                basic: trip.basic,
+                weather: trip.weather[index],
+                locked: Boolean(trip.locks[index]),
+                confirmed: Boolean(trip.confirmed[index]),
+                busy: busy === `day:${index}`,
+                onChange: (next) => onPatchDay(index, next),
+                onRegenerate: () => onRegenerate(index),
+                onLock: () => onLock(index),
+                onConfirm: () => onConfirm(index),
+                onWeather: () => onWeather(index),
+              })
+              : h('div', { className: 'tg-card tg-empty' },
+                busy ? h('span', { className: 'tg-busy' }, h('span', { className: 'tg-spin' }), '正在排这一天…') : h('span', null, '这一天还没生成。'),
+                !busy ? h('div', { style: { marginTop: '12px' } },
+                  h(Btn, { sm: true, onClick: () => onRegenerate(index) }, '生成这一天')) : null))),
+        h('div', { className: 'tg-foot' },
+          h(Btn, { ghost: true, onClick: onBack }, '← 换个骨架'),
+          h(Btn, { onClick: onNext, disabled: !allConfirmed }, allConfirmed ? '去看预算和清单 →' : `还有 ${legs.length - confirmedCount} 天没确认`)))
     }
 
-    // ---------------------------------------------------------------- step 4
+    // ---------------------------------------------------------------- packing
 
-    function oneTimeItems(brief, plan) {
-      const days = Math.max(1, Number(plan?.days) || 1)
-      const people = Math.max(1, num(brief.peopleTotal, 2))
+    function oneTimeItems(basic) {
+      const d = dayCount(basic)
+      const p = people(basic)
       const items = []
-      if (brief.oneTime.underwear) items.push({ name: '一次性内衣裤', qty: `${days} 套 × ${people} 人 = ${days * people} 件`, note: '每天一套，最后一天不用留' })
-      if (brief.oneTime.socks) items.push({ name: '一次性袜子', qty: `${days} 双 × ${people} 人 = ${days * people} 双`, note: '徒步日可以多带一双' })
-      if (brief.oneTime.wipes) items.push({ name: '一次性酒精棉片', qty: `${Math.max(10, Math.ceil((days * people) / 5) * 10)} 片`, note: '擦手、擦餐具、消毒伤口都能用' })
-      if (brief.oneTime.mattress) items.push({ name: '一次性床垫', qty: `${people} 张`, note: '露营或住车上时铺一层，隔潮隔脏' })
+      if (basic.dis.underwear) items.push({ name: '一次性内衣裤', qty: `${d} 套 × ${p} 人 = ${d * p} 件` })
+      if (basic.dis.socks) items.push({ name: '一次性袜子', qty: `${d} 双 × ${p} 人 = ${d * p} 双` })
+      if (basic.dis.wipes) items.push({ name: '一次性酒精棉片', qty: `${Math.max(10, Math.ceil((d * p) / 5) * 10)} 片` })
+      if (basic.dis.mattress) items.push({ name: '一次性床垫', qty: `${p} 张` })
       return items
     }
 
-    function PackingStep({ doc, plan, brief, busy, error, onGenerate, onToggle, onBack, onNext }) {
-      const groups = (doc.packing && doc.packing.groups) || []
-      const extra = oneTimeItems(brief, plan)
-      const allItems = groups.reduce((sum, group) => sum + group.items.length, 0) + extra.length
-      const checkedCount = Object.values(doc.packingChecked || {}).filter(Boolean).length
-      return h('div', null,
-        Style(),
+    function PackingScreen({ trip, busy, onGenerate, onToggle, onBack, onNext }) {
+      const groups = (trip.packing && trip.packing.groups) || []
+      const extra = oneTimeItems(trip.basic)
+      const total = groups.reduce((sum, group) => sum + group.items.length, 0) + extra.length
+      const done = Object.values(trip.checked).filter(Boolean).length
+      return h('div', { className: 'tg-fade' },
         h('div', { className: 'tg-card' },
           h('div', { className: 'tg-card-head' },
+            h('span', { className: 'tg-no' }, '04'),
             h('h2', { className: 'tg-h2' }, '出门清单'),
-            h('span', { className: 'tg-tag' }, `${checkedCount}/${allItems} 已打勾`),
-            h('span', { className: 'tg-spacer' }),
-            busy === 'packing' ? h(Busy, { text: '正在列清单…' }) : null,
-            h('button', { className: 'tg-btn tg-btn-ghost', disabled: Boolean(busy), onClick: onGenerate }, '重新生成')),
-          h('div', { className: 'tg-hint' }, '一次性用品按天数和人数自动算好了；全部条目都会进打印版，打勾只是方便你出门前核对。')),
-
-        extra.length ? h('div', { className: 'tg-card' },
-          h('div', { className: 'tg-card-head' }, h('h2', { className: 'tg-h2' }, '一次性用品（按你的选择算好了）')),
-          h('div', { className: 'tg-pack' }, extra.map((item, index) => {
-            const key = `once:${index}`
-            return h('label', { className: 'tg-check', key },
-              h('input', { type: 'checkbox', checked: Boolean(doc.packingChecked[key]), onChange: () => onToggle(key) }),
-              h('span', null,
-                h('b', null, item.name),
-                h('span', { className: 'tg-hint' }, ` · ${item.qty}`),
-                h('div', { className: 'tg-hint' }, item.note)))
-          }))) : null,
-
-        groups.map((group, groupIndex) => h('div', { className: 'tg-card', key: groupIndex },
-          h('div', { className: 'tg-card-head' }, h('h2', { className: 'tg-h2' }, group.title)),
-          h('div', { className: 'tg-pack' }, group.items.map((item, itemIndex) => {
-            const key = `${groupIndex}:${itemIndex}`
-            return h('label', { className: 'tg-check', key },
-              h('input', { type: 'checkbox', checked: Boolean(doc.packingChecked[key]), onChange: () => onToggle(key) }),
-              h('span', null,
-                h('b', null, item.name),
-                item.qty ? h('span', { className: 'tg-hint' }, ` · ${item.qty}`) : null,
-                item.essential ? h('span', { className: 'tg-tag', style: { marginLeft: '6px' } }, '必带') : null,
-                item.note ? h('div', { className: 'tg-hint' }, item.note) : null))
-          })))),
-
-        h('div', { className: 'tg-footer' },
-          h('button', { className: 'tg-btn tg-btn-ghost', onClick: onBack }, '← 回去改行程'),
-          h('button', { className: 'tg-btn tg-btn-primary', disabled: !doc.packing || Boolean(busy), onClick: onNext }, '看总览并打印 →')))
+            h('span', { className: 'tg-top-spacer' }),
+            h('span', { className: 'tg-tag' }, `${done}/${total} 已备`),
+            busy ? h('span', { className: 'tg-busy' }, h('span', { className: 'tg-spin' }), '正在列清单…') : h(Btn, { ghost: true, sm: true, onClick: onGenerate }, '重新生成')),
+          h('p', { className: 'tg-sub' }, '勾选状态会保存；打印版会把整份清单附在最后。'),
+          extra.length ? h('div', { style: { marginBottom: '14px' } },
+            h('div', { className: 'tg-sec-title' }, '一次性用品（按天数 × 人数算好）'),
+            extra.map((item, index) => {
+              const key = `once:${index}`
+              const checked = Boolean(trip.checked[key])
+              return h('label', { key, className: 'tg-check', 'data-done': String(checked) },
+                h('input', { type: 'checkbox', checked, onChange: () => onToggle(key) }),
+                h('span', null, h('span', { className: 'tg-check-text tg-check-line' }, item.name), h('span', { className: 'tg-hint' }, ` · ${item.qty}`)))
+            })) : null,
+          groups.map((group, groupIndex) => h('div', { key: groupIndex, style: { marginBottom: '12px' } },
+            h('div', { className: 'tg-sec-title' }, group.title),
+            group.items.map((item, itemIndex) => {
+              const key = `${groupIndex}:${itemIndex}`
+              const checked = Boolean(trip.checked[key])
+              return h('label', { key, className: 'tg-check', 'data-done': String(checked) },
+                h('input', { type: 'checkbox', checked, onChange: () => onToggle(key) }),
+                h('span', null,
+                  h('span', { className: 'tg-check-text tg-check-line' }, item.name),
+                  item.qty ? h('span', { className: 'tg-hint' }, ` · ${item.qty}`) : null,
+                  item.note ? h('div', { className: 'tg-hint' }, item.note) : null))
+            })))),
+        h('div', { className: 'tg-foot' },
+          h(Btn, { ghost: true, onClick: onBack }, '← 回去改行程'),
+          h(Btn, { onClick: onNext, disabled: !trip.packing }, '看总览和打印 →')))
     }
 
-    // ---------------------------------------------------------------- step 5
+    // ---------------------------------------------------------------- summary
 
-    function SummaryStep({ doc, plan, brief, onPrint, onExport, onImport, onReset, onBack }) {
+    function budgetOf(trip) {
+      const b = trip.basic
+      const p = people(b)
+      const d = dayCount(b)
+      const rooms = roomsTotal(b)
+      const stayNights = nights(b)
+      const days = Object.keys(trip.days).map((key) => trip.days[key])
+      const food = days.reduce((sum, day) => sum + (day.food || []).reduce((x, meal) => x + num(meal.perPerson), 0) * p, 0)
+      const tickets = days.reduce((sum, day) => sum + (day.stops || []).reduce((x, stop) => x + num(stop.ticket), 0), 0) * p
+      const totalKm = (trip.plans[trip.planIndex] ? trip.plans[trip.planIndex].route : []).reduce((sum, leg) => sum + num(leg.km), 0)
+      const big = b.big === 'flight' ? 1200 * p * 2 : b.big === 'train' ? 450 * p * 2 : b.big === 'drive' ? 900 : 0
+      const local = b.small === 'charter' ? 1600 * d : b.small === 'mix' ? 55 * p * d : b.small === 'public' ? 30 * p * d : 900 + (b.big !== 'drive' ? 380 * Math.ceil(p / 5) * d : 0)
+      const lodging = rooms * stayNights * hotelAvg(b)
+      const campFee = { base: 120, free: 0, paid: 40 }[b.campPref] || 120
+      const camp = campNights(b) * Math.ceil(p / 2) * campFee
+      const photo = b.photo ? 800 : 0
+      const misc = Math.round((big + local + lodging + camp + food + tickets + photo) * 0.1)
+      const total = big + local + lodging + camp + food + tickets + photo + misc
+      return {
+        big, local, lodging, camp, food, tickets, photo, misc, total,
+        perPerson: Math.round(total / p),
+        km: totalKm,
+      }
+    }
+
+    function SummaryScreen({ trip, plan, busy, error, onPrint, onBack, onExport, onImport, onReset, onEditBasic }) {
+      const b = trip.basic
+      const budget = budgetOf(trip)
+      const legs = plan.route || []
+      const days = legs.map((leg) => trip.days[leg.day]).filter(Boolean)
+      const highNights = days.filter((day) => num(day.altitude) >= 2500)
       const fileRef = useRef(null)
-      const legs = Array.isArray(plan?.route) ? plan.route : []
-      const days = legs.map((leg) => doc.days[leg.day]).filter(Boolean)
-      const total = days.reduce((sum, day) => sum + dayCost(day, brief).total, 0)
-      const perPerson = total / Math.max(1, num(brief.peopleTotal, 2))
-      const diff = brief.budget - perPerson
-      const totalKm = legs.reduce((sum, leg) => sum + num(leg.km), 0)
-      const groups = (doc.packing && doc.packing.groups) || []
-      const highAltitudeDays = days.filter((day) => altitudeLevel(day.altitude) >= 1)
-      return h('div', null,
-        Style(),
-        days.length === 0 ? h('div', { className: 'tg-error', role: 'alert' }, '还没有生成任何一天。回到第 3 步生成并确认每天，再来打印。') : null,
+      return h('div', { className: 'tg-fade' },
+        error ? h('div', { className: 'tg-note tg-note-danger', style: { marginBottom: '16px' } }, h('span', null, error)) : null,
+        h('div', { style: { padding: '8px 0 20px' } },
+          h('h2', { style: { fontSize: '26px', letterSpacing: '-.02em', margin: 0 } }, '先来看看我为您安排的行程吧'),
+          h('p', { className: 'tg-hint', style: { marginTop: '6px' } }, `${b.to} · ${cnDate(b.start)} 出发 · ${dayCount(b)} 天 · ${people(b)} 人 · ${roomsTotal(b)} 间房`)),
+
+        h('div', { className: 'tg-stat', style: { marginBottom: '16px' } },
+          [['总预算', money(budget.total)], ['人均', money(budget.perPerson)], ['总里程', `${budget.km} km`], ['最高过夜海拔', `${plan.maxAltitude || '—'} m`]]
+            .map(([label, value]) => h('div', { key: label, className: 'tg-stat-item' }, h('div', { className: 'tg-stat-k' }, label), h('div', { className: 'tg-stat-v' }, value)))),
+
         h('div', { className: 'tg-card' },
-          h('div', { className: 'tg-card-head' },
-            h('h2', { className: 'tg-h2' }, doc.title || '行程总览'),
-            h('span', { className: 'tg-spacer' }),
-            h('button', { className: 'tg-btn tg-btn-ghost', onClick: onBack }, '← 出门清单')),
-          h('div', { className: 'tg-total' },
-            h('div', { className: 'tg-stat' }, h('div', { className: 'tg-stat-k' }, '全程花费（估算）'), h('div', { className: 'tg-stat-v' }, money(total))),
-            h('div', { className: 'tg-stat' }, h('div', { className: 'tg-stat-k' }, '人均'), h('div', { className: 'tg-stat-v' }, money(perPerson))),
-            h('div', { className: 'tg-stat' }, h('div', { className: 'tg-stat-k' }, diff >= 0 ? '人均还余' : '人均超支'), h('div', { className: 'tg-stat-v' }, money(Math.abs(diff)))),
-            h('div', { className: 'tg-stat' }, h('div', { className: 'tg-stat-k' }, '总里程'), h('div', { className: 'tg-stat-v' }, `${Math.round(totalKm)} km`))),
-          h('div', { className: 'tg-hint', style: { marginTop: '10px' } },
-            '门票、住宿、吃饭都是估算价，出行前请核实；天气只覆盖未来约 16 天。')),
+          h('div', { className: 'tg-card-head' }, h('h2', { className: 'tg-h2' }, '预算明细'), h('span', { className: 'tg-top-spacer' }), h('span', { className: 'tg-tag' }, '全部为估算')),
+          [['大交通', budget.big], ['当地交通', budget.local], ['住宿', budget.lodging], ['露营', budget.camp], ['餐饮', budget.food], ['门票', budget.tickets], ['旅拍', budget.photo], ['机动预留 10%', budget.misc]]
+            .filter(([, value]) => num(value) > 0)
+            .map(([label, value]) => h('div', { key: label, className: 'tg-budget-row' }, h('span', null, label), h('b', null, money(value)))),
+          h('div', { className: 'tg-budget-row', style: { paddingTop: '12px', fontWeight: 700 } },
+            h('span', null, '合计'), h('b', null, money(budget.total)))),
 
         h('div', { className: 'tg-card' },
           h('div', { className: 'tg-card-head' }, h('h2', { className: 'tg-h2' }, '出行提醒')),
-          h('div', { className: 'tg-summary-line', style: { marginBottom: '6px' } },
-            h('span', null, '人群 ', h('b', null, CROWD_TEXT[brief.crowd])),
-            h('span', null, '强度 ', h('b', null, INTENSITY_TEXT[brief.intensity])),
-            h('span', null, '最高过夜海拔 ', h('b', null, plan.maxAltitude ? `${plan.maxAltitude} m` : '未标注'))),
-          planNotices(plan, brief).map((note, index) => h('div', { key: `note-${index}`, className: 'tg-hint' }, `· ${note}`)),
-          highAltitudeDays.length > 0 ? h('div', { style: { marginTop: '8px' } },
-            h('div', { className: 'tg-hint' }, '海拔 ≥ 2500 m 的夜晚：'),
-            h('div', { className: 'tg-chips', style: { marginTop: '6px' } },
-              highAltitudeDays.map((day) => h('span', { key: day.day, className: 'tg-tag' }, `D${day.day} ${day.city || ''} ${day.altitude} m`)))) : null,
-          brief.crowd === 'senior' && highAltitudeDays.length > 0 ? h('div', { className: 'tg-notice', style: { marginTop: '10px', marginBottom: 0 } },
-            h('span', { style: { flex: 1 } }, '中老年 + 高海拔：建议把这几晚换到 2500 米以下，或出发前咨询医生、带上便携氧气与红景天；行程中一旦出现持续头痛、呕吐或意识模糊，立刻下撤。')) : null),
+          h('div', { className: 'tg-hint' }, `人群：${crowdWord(b)} · 强度：${intensityWord(b)} · 交通：${bigWord(b)} / ${modeWord(b)}`),
+          b.ages.includes('senior') && highNights.length ? h('div', { className: 'tg-note tg-note-danger', style: { marginTop: '10px' } },
+            h('span', null, `有 ${highNights.length} 晚在 2500 m 以上：${highNights.map((day) => `D${day.day} ${day.city} ${day.altitude}m`).join('、')}。建议换到低海拔城镇，或出发前咨询医生。`)) : null,
+          highNights.length && !b.ages.includes('senior') ? h('div', { className: 'tg-note tg-note-warn', style: { marginTop: '10px' } },
+            h('span', null, `有 ${highNights.length} 晚在 2500 m 以上，注意第一晚别洗澡、别喝酒。`)) : null),
 
         h('div', { className: 'tg-card' },
           h('div', { className: 'tg-card-head' }, h('h2', { className: 'tg-h2' }, '逐日一览')),
-          h('table', { className: 'tg-route' },
-            h('thead', null, h('tr', null,
-              h('th', null, '天'), h('th', null, '日期'), h('th', null, '行程'), h('th', null, '落脚'), h('th', null, '花费'))),
+          h('table', { className: 'tg-table' },
+            h('thead', null, h('tr', null, ['天', '日期', '行程', '落脚', '花费'].map((title) => h('th', { key: title }, title)))),
             h('tbody', null, legs.map((leg) => {
-              const day = doc.days[leg.day]
-              const cost = day ? dayCost(day, brief) : null
+              const day = trip.days[leg.day]
               return h('tr', { key: leg.day },
                 h('td', null, `D${leg.day}`),
-                h('td', null, prettyDate(dayDate(brief, leg.day))),
+                h('td', null, cnDate(addDays(b.start, leg.day - 1))),
                 h('td', null, day ? day.title : `${leg.from} → ${leg.to}`),
                 h('td', null, (day && day.city) || leg.overnight),
-                h('td', null, cost ? money(cost.total) : '—'))
+                h('td', { style: { fontVariantNumeric: 'tabular-nums' } }, day ? money(daySpent(day, b).total) : '—'))
             })))),
-        h('div', { className: 'tg-footer' },
+
+        h('div', { className: 'tg-foot' },
+          h(Btn, { ghost: true, sm: true, onClick: onEditBasic }, '改需求'),
+          h(Btn, { ghost: true, sm: true, onClick: onReset }, '清空重来'),
           h('input', {
             ref: fileRef,
             type: 'file',
@@ -1198,195 +1140,136 @@ window.__ModuleLoader__.load({
               if (file) onImport(file)
             },
           }),
-          h('button', { className: 'tg-btn tg-btn-ghost', onClick: onReset }, '清空重来'),
-          h('button', { className: 'tg-btn', onClick: () => { if (fileRef.current) fileRef.current.click() } }, '导入 JSON'),
-          h('button', { className: 'tg-btn', onClick: onExport }, '导出 JSON'),
-          h('button', { className: 'tg-btn tg-btn-primary', onClick: onPrint }, '打印 / 存为 PDF')))
+          h(Btn, { ghost: true, sm: true, onClick: () => { if (fileRef.current) fileRef.current.click() } }, '导入 JSON'),
+          h(Btn, { ghost: true, sm: true, onClick: onExport }, '导出 JSON'),
+          h(Btn, { onClick: onPrint, disabled: days.length === 0 }, '打印 / 导出 PDF')),
+        h('div', { className: 'tg-hint', style: { textAlign: 'center', marginTop: '14px' } }, '票价与房价为估算，出行前请以官方渠道为准。'))
     }
 
     // ---------------------------------------------------------------- print
 
-    const PRINT_CSS = [
-      '@page{size:A4;margin:14mm 13mm}',
-      '*{box-sizing:border-box}',
-      'body{margin:0;font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;color:#1b1b1b;font-size:11.5px;line-height:1.55;background:#fff}',
-      'h1{font-size:20px;margin:0 0 3px}',
-      '.sub{color:#666;font-size:11px;margin:0 0 10px}',
-      '.meta{display:flex;flex-wrap:wrap;gap:4px 16px;border:1px solid #d8d8d8;border-radius:6px;padding:7px 10px;margin-bottom:12px}',
-      'h2{font-size:13.5px;margin:14px 0 6px;border-bottom:1px solid #333;padding-bottom:3px}',
-      '.day{page-break-inside:avoid;break-inside:avoid;border:1px solid #d8d8d8;border-radius:6px;padding:9px 11px;margin-bottom:9px}',
-      '.day h3{font-size:13px;margin:0 0 5px}',
-      '.row{margin:2px 0}',
-      '.k{color:#666;display:inline-block;min-width:54px}',
-      'table{width:100%;border-collapse:collapse;font-size:10.5px;margin:4px 0}',
-      'th,td{text-align:left;border-bottom:1px solid #ececec;padding:3px 4px}',
-      'th{color:#666;font-weight:500}',
-      '.tag{font-size:9.5px;color:#8a5a00;border:1px solid #e2c79a;border-radius:3px;padding:0 3px;white-space:nowrap}',
-      'ul{margin:2px 0 2px 16px;padding:0}',
-      'li{margin:1px 0}',
-      '.tip{color:#555}',
-      '.warn{border:1px solid #c99a5a;background:#fff8ec;border-radius:5px;padding:6px 9px;margin:5px 0;font-size:10.5px;color:#6b4a12}',
-      '.footer{margin-top:14px;border-top:1px dashed #ccc;padding-top:7px;font-size:10px;color:#777}',
-      '.toolbar{position:fixed;right:14px;top:14px;display:flex;gap:8px}',
-      '.toolbar button{font:inherit;font-size:12px;padding:6px 12px;border-radius:6px;border:1px solid #bbb;background:#fff;cursor:pointer}',
-      '@media print{.toolbar{display:none}}',
-    ].join('')
-
-    function buildPrintHtml(doc) {
-      const brief = doc.brief
-      const plan = doc.plans[doc.planIndex]
-      if (!plan) throw new Error('还没有选定路线方案')
-      const legs = plan.route
-      const days = legs.map((leg) => doc.days[leg.day]).filter(Boolean)
-      const total = days.reduce((sum, day) => sum + dayCost(day, brief).total, 0)
-      const perPerson = total / Math.max(1, num(brief.peopleTotal, 2))
-      const rooms = roomCount(brief)
+    function buildPrintHtml(trip) {
+      const b = trip.basic
+      const plan = trip.plans[trip.planIndex]
+      const budget = budgetOf(trip)
+      const legs = (plan && plan.route) || []
+      const days = legs.map((leg) => trip.days[leg.day]).filter(Boolean)
       const parts = []
-
-      parts.push('<h1>' + escapeHtml(doc.title || '旅行行程') + '</h1>')
-      parts.push('<p class="sub">即刻出发 · 生成于 ' + escapeHtml(new Date().toLocaleString('zh-CN')) + '</p>')
-      parts.push('<div class="meta">'
-        + '<span>出发：' + escapeHtml(prettyDate(brief.startDate)) + '</span>'
-        + '<span>天数：' + escapeHtml(String(plan.days)) + ' 天</span>'
-        + '<span>人数：' + escapeHtml(String(brief.peopleTotal)) + ' 人 · ' + escapeHtml(String(rooms)) + ' 间房</span>'
-        + '<span>人群 / 强度：' + escapeHtml(CROWD_TEXT[brief.crowd] || '') + ' · ' + escapeHtml(INTENSITY_TEXT[brief.intensity] || '') + '</span>'
-        + '<span>交通：' + escapeHtml(brief.transport === 'self-drive' ? (brief.fuel === 'ev' ? '电动车自驾' : '燃油车自驾') : '公共交通') + '</span>'
-        + '<span>人均预算：' + escapeHtml(money(brief.budget)) + '</span>'
-        + '<span>最高过夜海拔：' + escapeHtml(plan.maxAltitude ? `${plan.maxAltitude} m` : '未标注') + '</span>'
-        + '<span>全程估算：' + escapeHtml(money(total)) + '（人均 ' + escapeHtml(money(perPerson)) + '）</span>'
-        + '</div>')
-
-      parts.push('<h2>路线概览</h2>')
-      parts.push('<table><thead><tr><th>天</th><th>路段</th><th>里程</th><th>驾驶</th><th>落脚</th></tr></thead><tbody>')
+      parts.push('<h1>' + escapeHtml(trip.title || `${b.to} 行程`) + '</h1>')
+      parts.push('<p class="sub">' + escapeHtml(`${cnDate(b.start)} — ${cnDate(b.end)} · ${dayCount(b)} 天 · ${people(b)} 人 · ${roomsTotal(b)} 间房 · ${bigWord(b)} / ${modeWord(b)}`) + '</p>')
+      parts.push('<h2>路线速览</h2><table><thead><tr><th>天</th><th>路段</th><th>里程</th><th>驾驶</th><th>当晚住</th></tr></thead><tbody>')
       legs.forEach((leg) => {
-        parts.push('<tr><td>D' + escapeHtml(String(leg.day)) + '</td><td>'
-          + escapeHtml(leg.from + ' → ' + leg.to) + '</td><td>' + escapeHtml(String(leg.km)) + ' km</td><td>'
-          + escapeHtml(String(leg.hours)) + ' h</td><td>' + escapeHtml(leg.overnight) + '</td></tr>')
+        parts.push('<tr><td>D' + escapeHtml(String(leg.day)) + '</td><td>' + escapeHtml(`${leg.from} → ${leg.to}`) + '</td><td>' + escapeHtml(String(leg.km)) + ' km</td><td>' + escapeHtml(String(leg.hours)) + ' h</td><td>' + escapeHtml(leg.overnight) + '</td></tr>')
       })
       parts.push('</tbody></table>')
-
       days.forEach((day) => {
-        const cost = dayCost(day, brief)
-        const date = dayDate(brief, day.day)
-        const stored = doc.weather[day.day]
-        const weather = stored && stored.date === date ? stored : null
+        const date = addDays(b.start, day.day - 1)
+        const weather = trip.weather[day.day]
         parts.push('<div class="day">')
-        parts.push('<h3>D' + escapeHtml(String(day.day)) + ' · ' + escapeHtml(prettyDate(date)) + ' · ' + escapeHtml(day.title)
-          + (day.altitude ? ' · 海拔 ' + escapeHtml(String(day.altitude)) + ' m' : '') + '</h3>')
-        parts.push('<div class="row"><span class="k">天气</span>' + escapeHtml(weather && weather.available
-          ? `${weather.emoji} ${weather.text} ${weather.tmin}°~${weather.tmax}° 降水 ${weather.pop}%（open-meteo）`
-          : (weather && weather.message) || '暂无预报') + '</div>')
-        parts.push('<div class="row"><span class="k">出发</span>' + escapeHtml(day.departure.time || '') + ' ' + escapeHtml(day.departure.reason || '') + '</div>')
-        parts.push('<div class="row"><span class="k">交通</span>' + escapeHtml(day.transport.mode) + ' · ' + escapeHtml(day.transport.detail)
-          + '（' + escapeHtml(String(day.transport.km)) + ' km / ' + escapeHtml(String(day.transport.hours)) + ' h）'
-          + (day.transport.estimate ? ' <span class="tag">估算</span>' : '') + '</div>')
-        if (day.transport.charging && day.transport.charging.length) {
-          parts.push('<div class="row tip">补能：' + escapeHtml(day.transport.charging.map((stop) => `${stop.place}（${stop.minutes} 分钟）`).join('；')) + '</div>')
-        }
-        if (day.stops.length) {
+        parts.push('<h3>DAY ' + String(day.day).padStart(2, '0') + ' · ' + escapeHtml(cnDate(date)) + ' · ' + escapeHtml(day.title) + (day.altitude ? ' · 海拔 ' + escapeHtml(String(day.altitude)) + ' m' : '') + '</h3>')
+        parts.push('<div class="row"><span class="k">出发</span>' + escapeHtml((day.departure && day.departure.time) || '') + ' ' + escapeHtml((day.departure && day.departure.reason) || '') + '</div>')
+        parts.push('<div class="row"><span class="k">天气</span>' + escapeHtml(weather && weather.available ? `${weather.text} ${weather.tmin}°~${weather.tmax}°，降水 ${weather.pop}%（预报）` : '暂无（超出预报窗口）') + '</div>')
+        parts.push('<div class="row"><span class="k">交通</span>' + escapeHtml(day.transport && day.transport.mode || '') + ' · ' + escapeHtml(day.transport && day.transport.detail || '') + '</div>')
+        if (day.stops && day.stops.length) {
           parts.push('<table><thead><tr><th>景点</th><th>门票</th><th>游玩</th><th>说明</th></tr></thead><tbody>')
-          day.stops.forEach((stop) => {
-            parts.push('<tr><td>' + escapeHtml(stop.name) + '</td><td>' + (stop.ticket ? escapeHtml(money(stop.ticket)) + '/人' : '免费')
-              + (stop.estimate && stop.ticket ? ' <span class="tag">估算</span>' : '') + '</td><td>' + escapeHtml(String(stop.hours)) + ' h</td><td>'
-              + escapeHtml([stop.note, stop.booking].filter(Boolean).join('；')) + '</td></tr>')
-          })
+          day.stops.forEach((stop) => parts.push('<tr><td>' + escapeHtml(stop.name) + '</td><td>' + (stop.ticket ? escapeHtml(money(stop.ticket)) + '/人' : '免费') + '</td><td>' + escapeHtml(String(stop.hours)) + ' h</td><td>' + escapeHtml(stop.note) + '</td></tr>'))
           parts.push('</tbody></table>')
         }
-        if (day.food.length) {
-          parts.push('<div class="row"><span class="k">吃饭</span>' + escapeHtml(day.food.map((meal) => `${meal.meal || ''} ${meal.name}（人均 ${money(meal.perPerson)}）`).join('；')) + '</div>')
-        }
-        parts.push('<div class="row"><span class="k">住宿</span>' + escapeHtml(day.stay.name)
-          + (day.stay.sameAsPrevious ? '（与前一天同住，不再计费）' : `（${escapeHtml(String(day.stay.pricePerRoom))} 元/间 × ${escapeHtml(String(day.stay.rooms))} 间 × ${escapeHtml(String(day.stay.nights))} 晚）`)
-          + (day.stay.sameAsPrevious ? '' : (day.stay.estimate ? ' <span class="tag">估算</span>' : ''))
-          + (day.stay.reason ? ' · ' + escapeHtml(day.stay.reason) : '') + '</div>')
-        if (day.packing.length) parts.push('<div class="row tip">今天带：' + escapeHtml(day.packing.join('、')) + '</div>')
-        if (day.tips.length) {
-          parts.push('<ul class="tip">' + day.tips.map((tip) => '<li>' + escapeHtml(tip) + '</li>').join('') + '</ul>')
-        }
-        parts.push('<div class="row tip">当日估算：' + escapeHtml(money(cost.total)) + '</div>')
+        if (day.food && day.food.length) parts.push('<div class="row"><span class="k">吃饭</span>' + escapeHtml(day.food.map((meal) => `${meal.meal || ''} ${meal.name}（人均 ${money(meal.perPerson)}）`).join('；')) + '</div>')
+        parts.push('<div class="row"><span class="k">住宿</span>' + escapeHtml(day.stay && day.stay.name) + (day.stay && day.stay.sameAsPrevious ? '（连住，不再计费）' : `（${num(day.stay && day.stay.pricePerRoom)} 元/间 × ${num(day.stay && day.stay.rooms)} 间 × ${num(day.stay && day.stay.nights)} 晚）`) + '</div>')
+        if (day.tips && day.tips.length) parts.push('<ul>' + day.tips.map((tip) => '<li>' + escapeHtml(tip) + '</li>').join('') + '</ul>')
         parts.push('</div>')
       })
-
-      const highAltitudeDays = days.filter((day) => altitudeLevel(day.altitude) >= 1)
-      parts.push('<h2>出行提醒</h2>')
-      parts.push('<div class="row"><b>人群 / 强度</b>：' + escapeHtml(CROWD_TEXT[brief.crowd] || '') + ' · ' + escapeHtml(INTENSITY_TEXT[brief.intensity] || '') + '</div>')
-      planNotices(plan, brief).forEach((note) => parts.push('<div class="row tip">· ' + escapeHtml(note) + '</div>'))
-      if (highAltitudeDays.length) {
-        parts.push('<div class="row"><b>海拔 ≥ 2500 m 的夜晚</b>：' + escapeHtml(highAltitudeDays.map((day) => `D${day.day} ${day.city || ''} ${day.altitude} m`).join('、')) + '</div>')
-      }
-      if (brief.crowd === 'senior' && highAltitudeDays.length) {
-        parts.push('<div class="warn">中老年 + 高海拔：建议把这几晚换到 2500 米以下，或出发前咨询医生、带上便携氧气与红景天；行程中出现持续头痛、呕吐或意识模糊，立刻下撤并就医。</div>')
-      }
-
-      const packed = { groups: (doc.packing && doc.packing.groups) || [], extra: oneTimeItems(brief, plan) }
-      parts.push('<h2>出门清单</h2>')
-      if (packed.extra.length) {
-        parts.push('<div class="row"><b>一次性用品</b>：' + escapeHtml(packed.extra.map((item) => `${item.name} ${item.qty}`).join('；')) + '</div>')
-      }
-      packed.groups.forEach((group) => {
-        parts.push('<div class="row"><b>' + escapeHtml(group.title) + '</b>：'
-          + escapeHtml(group.items.map((item) => item.qty ? `${item.name}（${item.qty}）` : item.name).join('、')) + '</div>')
-      })
-
-      parts.push('<div class="footer">价格为模型估算，门票与营业时间请在出发前核实；天气来自 open-meteo，仅覆盖未来约 16 天。行程仅供规划参考。</div>')
-      return '<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><title>'
-        + escapeHtml(doc.title || '旅行行程') + '</title><style>' + PRINT_CSS + '</style></head><body>'
-        + '<div class="toolbar"><button onclick="window.print()">打印 / 存为 PDF</button></div>'
-        + parts.join('\n') + '</body></html>'
+      parts.push('<h2>出行提醒</h2><div class="row">人群：' + escapeHtml(crowdWord(b)) + ' · 强度：' + escapeHtml(intensityWord(b)) + '</div>')
+      days.filter((day) => num(day.altitude) >= 2500).forEach((day) => parts.push('<div class="row">D' + day.day + ' 住 ' + escapeHtml(day.city || '') + '，海拔 ' + day.altitude + ' m</div>'))
+      parts.push('<h2>预算（估算）</h2><table><tbody>')
+      ;[['大交通', budget.big], ['当地交通', budget.local], ['住宿', budget.lodging], ['露营', budget.camp], ['餐饮', budget.food], ['门票', budget.tickets], ['旅拍', budget.photo], ['机动预留', budget.misc]]
+        .filter(([, value]) => value > 0)
+        .forEach(([label, value]) => parts.push('<tr><td>' + escapeHtml(label) + '</td><td class="num">' + escapeHtml(money(value)) + '</td></tr>'))
+      parts.push('<tr><td><b>合计</b></td><td class="num"><b>' + escapeHtml(money(budget.total)) + '</b>（人均 ' + escapeHtml(money(budget.perPerson)) + '）</td></tr></tbody></table>')
+      parts.push('<p class="foot">票价为估算，出行前请以官方渠道为准。天气为预报，可能变化。</p>')
+      return '<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><title>' + escapeHtml(trip.title || '行程') + '</title><style>'
+        + '@page{size:A4;margin:15mm 18mm}body{font-family:"PingFang SC","Microsoft YaHei",sans-serif;color:#111;font-size:10.5pt;line-height:1.5}'
+        + 'h1{font-size:20pt;margin:0 0 4pt}h2{font-size:14pt;margin:16pt 0 6pt;border-bottom:1px solid #222;padding-bottom:3pt}h3{font-size:11pt;margin:0 0 5pt}'
+        + '.sub{color:#555;font-size:9.5pt}.row{margin:2pt 0}.k{color:#666;display:inline-block;min-width:48pt}'
+        + 'table{width:100%;border-collapse:collapse;font-size:9.5pt;margin:4pt 0}td,th{text-align:left;border-bottom:1px solid #ddd;padding:3pt 4pt}th{color:#666;font-weight:500}'
+        + '.num{text-align:right}.day{break-inside:avoid;border:1px solid #ddd;border-radius:3pt;padding:8pt 10pt;margin-bottom:8pt}'
+        + 'ul{margin:3pt 0 0 14pt;padding:0;color:#555}.foot{color:#777;font-size:9pt;margin-top:14pt}'
+        + '</style></head><body>' + parts.join('') + '</body></html>'
     }
 
-    function openPrint(doc) {
-      const html = buildPrintHtml(doc)
-      const name = `即刻出发-${doc.brief.destination || '行程'}.html`
+    function openPrint(trip) {
+      const html = buildPrintHtml(trip)
       const win = window.open('', '_blank')
       if (!win) {
-        downloadText(html, name, 'text/html;charset=utf-8')
-        throw new Error('浏览器拦截了打印窗口，已下载打印版 HTML：用浏览器打开后按 Ctrl+P 打印即可。')
+        const blob = new Blob([html], { type: 'text/html;charset=utf-8' })
+        const url = URL.createObjectURL(blob)
+        const link = document.createElement('a')
+        link.href = url
+        link.download = '即刻出发-行程.html'
+        link.click()
+        URL.revokeObjectURL(url)
+        throw new Error('浏览器拦截了打印窗口，已下载 HTML，用浏览器打开后按 Ctrl+P 打印。')
       }
       win.document.open()
       win.document.write(html)
       win.document.close()
       win.focus()
-      setTimeout(() => {
-        try { win.print() } catch { /* the window keeps its own print button */ }
-      }, 400)
+      setTimeout(() => { try { win.print() } catch { /* window keeps its own print */ } }, 400)
     }
 
     // ---------------------------------------------------------------- page
 
+    function legacyBasic(doc) {
+      const brief = doc && doc.brief ? doc.brief : {}
+      if (!brief || !brief.destination) return null
+      return sanitizeBasic({
+        from: brief.origin || '',
+        to: brief.destination,
+        start: brief.startDate,
+        days: brief.daysMax || brief.daysMin || 3,
+        rangeMode: brief.daysMin !== brief.daysMax,
+        daysMin: brief.daysMin,
+        daysMax: brief.daysMax,
+        male: brief.peopleMale,
+        female: brief.peopleFemale,
+        couples: brief.couples,
+        big: brief.transport === 'self-drive' ? 'drive' : 'local',
+        small: brief.transport === 'self-drive' ? 'drive' : 'public',
+        car: brief.fuel === 'ev' ? 'ev' : 'fuel',
+        star: brief.lodgingStars,
+        priceCap: brief.lodgingPrice,
+        conflict: brief.lodgingPriority === 'stars' ? 'star' : 'price',
+        ages: brief.crowd === 'senior' ? ['senior'] : brief.crowd === 'student' ? ['youth'] : ['middle'],
+        intensity: brief.intensity,
+        other: brief.extra || '',
+        dis: brief.oneTime || {},
+      })
+    }
+
     function TravelGuidePage({ onBack }) {
-      const [doc, setDoc] = useState(loadDoc)
+      const [trip, setTrip] = useState(loadTrip)
       const [busy, setBusy] = useState('')
       const [error, setError] = useState('')
       const [notice, setNotice] = useState('')
-      const docRef = useRef(doc)
-      const packingRef = useRef(false)
+      const tripRef = useRef(trip)
       const epochRef = useRef(0)
       const abortRef = useRef(null)
+      const packRef = useRef(false)
 
       useEffect(() => {
-        docRef.current = doc
-        saveDoc(doc)
-      }, [doc])
+        tripRef.current = trip
+        saveTrip(trip)
+      }, [trip])
 
       const patch = useCallback((updater) => {
-        setDoc((prev) => {
+        setTrip((prev) => {
           const next = typeof updater === 'function' ? updater(prev) : { ...prev, ...updater }
           return { ...next, updatedAt: new Date().toISOString() }
         })
       }, [])
 
-      const plan = doc.planIndex != null ? doc.plans[doc.planIndex] : null
-      const legs = plan && Array.isArray(plan.route) ? plan.route : []
-      const allConfirmed = legs.length > 0 && legs.every((leg) => Boolean(doc.confirmed[leg.day]))
-      const maxStep = !doc.plans.length ? 1 : doc.planIndex == null ? 2 : !allConfirmed ? 3 : doc.packing ? 5 : 4
-      const stale = Boolean(doc.briefKey) && doc.briefKey !== JSON.stringify(doc.brief)
-
-      useEffect(() => {
-        if (doc.step > maxStep) patch({ step: maxStep })
-      }, [doc.step, maxStep, patch])
-
-      const bumpEpoch = useCallback(() => {
+      const bump = useCallback(() => {
         epochRef.current += 1
         const controller = abortRef.current
         abortRef.current = null
@@ -1394,35 +1277,55 @@ window.__ModuleLoader__.load({
         return epochRef.current
       }, [])
 
-      const stopGeneration = useCallback(() => {
-        bumpEpoch()
-        setBusy('')
+      const setStage = useCallback((stage) => patch({ stage }), [patch])
+
+      const start = (to) => {
+        patch((prev) => ({ ...prev, stage: 'basic', basic: { ...prev.basic, to } }))
+      }
+
+      const loadSample = useCallback(async () => {
+        setBusy('sample')
         setError('')
-        setNotice('已停止生成。已经生成好的天会保留，随时可以再点「生成未确认的天」。')
-      }, [bumpEpoch])
+        try {
+          const response = await fetch(API + '/sample')
+          if (!response.ok) throw new Error('示例行程读取失败')
+          const data = await response.json()
+          const doc = data.doc || data
+          const basic = doc && doc.basic ? sanitizeBasic(doc.basic) : legacyBasic(doc)
+          if (!basic) throw new Error('示例数据不完整')
+          const next = {
+            ...emptyTrip(),
+            ...doc,
+            basic,
+            stage: 'summary',
+          }
+          setTrip(next)
+          setNotice('已载入示例行程，可以直接看确认页和打印效果。')
+        } catch (failure) {
+          setError(messageOf(failure))
+        } finally {
+          setBusy('')
+        }
+      }, [])
 
       const generateSkeleton = useCallback(async () => {
-        const brief = docRef.current.brief
-        if (!String(brief.destination || '').trim()) {
+        const snapshot = tripRef.current
+        if (!snapshot.basic.to.trim()) {
           setError('先填一个目的地，比如「川西大环线」。')
           return
         }
-        const snapshot = docRef.current
-        const hasWork = Object.keys(snapshot.days || {}).length > 0
-          || Object.keys(snapshot.confirmed || {}).some((key) => snapshot.confirmed[key])
-        if (hasWork && !window.confirm('重新生成路线会清空已经生成和确认的行程，确定吗？')) return
-        bumpEpoch()
+        bump()
         const epoch = epochRef.current
         const controller = new AbortController()
         abortRef.current = controller
         setBusy('skeleton')
         setError('')
         setNotice('')
-        packingRef.current = false
+        packRef.current = false
         try {
-          const data = await callApi('/skeleton', { brief }, controller.signal)
+          const data = await callApi('/skeleton', { brief: snapshot.basic }, controller.signal)
           if (epoch !== epochRef.current) return
-          setDoc((prev) => ({
+          setTrip((prev) => ({
             ...prev,
             title: data.title,
             plans: data.plans || [],
@@ -1432,9 +1335,8 @@ window.__ModuleLoader__.load({
             locks: {},
             confirmed: {},
             packing: null,
-            packingChecked: {},
-            briefKey: JSON.stringify(brief),
-            step: 2,
+            checked: {},
+            stage: 'skeleton',
             updatedAt: new Date().toISOString(),
           }))
         } catch (failure) {
@@ -1445,127 +1347,80 @@ window.__ModuleLoader__.load({
           if (abortRef.current === controller) abortRef.current = null
           if (epoch === epochRef.current) setBusy('')
         }
-      }, [bumpEpoch])
+      }, [bump])
 
-      const runDay = useCallback(async (index, planArg, options) => {
-        if (!planArg) return
-        const batch = Boolean(options && options.batch)
-        const signal = options && options.signal
+      const runDay = useCallback(async (index, plan, options) => {
+        const opts = options || {}
         const epoch = epochRef.current
-        const snapshot = docRef.current
-        setBusy(batch ? 'all' : `day:${index}`)
+        setBusy(opts.batch ? 'all' : `day:${index}`)
         setError('')
-        setNotice('')
         try {
-          const data = await callApi('/day', { brief: snapshot.brief, plan: planArg, dayIndex: index }, signal)
+          const data = await callApi('/day', { brief: tripRef.current.basic, plan, dayIndex: index }, opts.signal)
           if (epoch !== epochRef.current) return
-          const date = dayDate(snapshot.brief, index)
-          const day = { ...(data.day || {}), date }
-          setDoc((prev) => ({
-            ...prev,
-            days: { ...prev.days, [index]: day },
-            updatedAt: new Date().toISOString(),
-          }))
+          const date = addDays(tripRef.current.basic.start, index - 1)
+          setTrip((prev) => ({ ...prev, days: { ...prev.days, [index]: { ...(data.day || {}), date } }, updatedAt: new Date().toISOString() }))
           try {
-            const weather = await callApi('/weather', {
-              city: day.city,
-              date,
-              lat: day.lat,
-              lon: day.lon,
-            }, signal)
+            const weather = await callApi('/weather', { city: data.day.city, date, lat: data.day.lat, lon: data.day.lon }, opts.signal)
             if (epoch !== epochRef.current) return
-            setDoc((prev) => ({ ...prev, weather: { ...prev.weather, [index]: { ...weather.weather, date } } }))
-          } catch (weatherFailure) {
-            if (epoch !== epochRef.current) return
-            if (weatherFailure && weatherFailure.name === 'AbortError') return
-            setDoc((prev) => ({
-              ...prev,
-              weather: { ...prev.weather, [index]: { available: false, date, message: messageOf(weatherFailure) } },
-            }))
+            setTrip((prev) => ({ ...prev, weather: { ...prev.weather, [index]: { ...weather.weather, date } } }))
+          } catch {
+            /* weather is optional */
           }
         } catch (failure) {
           if (epoch !== epochRef.current) return
           if (failure && failure.name === 'AbortError') return
           setError(messageOf(failure))
         } finally {
-          if (!batch && epoch === epochRef.current) setBusy('')
+          if (!opts.batch && epoch === epochRef.current) setBusy('')
         }
       }, [])
 
-      const runAll = useCallback(async (planArg, options) => {
-        if (!planArg) return
-        const force = Boolean(options && options.force)
-        const ignoreBlocks = Boolean(options && options.ignoreBlocks)
-        bumpEpoch()
+      const runAll = useCallback(async (plan) => {
+        if (!plan) return
+        bump()
         const epoch = epochRef.current
         const controller = new AbortController()
         abortRef.current = controller
         setBusy('all')
         setError('')
-        setNotice('')
         try {
-          for (const leg of planArg.route) {
+          for (const leg of plan.route) {
             if (epoch !== epochRef.current) break
-            const snapshot = docRef.current
-            if (!ignoreBlocks && snapshot.confirmed[leg.day]) continue
-            if (!ignoreBlocks && snapshot.locks[leg.day]) continue
-            if (!force && snapshot.days[leg.day]) continue
-            await runDay(leg.day, planArg, { batch: true, signal: controller.signal })
+            const snapshot = tripRef.current
+            if (snapshot.confirmed[leg.day] || snapshot.locks[leg.day]) continue
+            if (snapshot.days[leg.day]) continue
+            await runDay(leg.day, plan, { batch: true, signal: controller.signal })
           }
         } finally {
           if (abortRef.current === controller) abortRef.current = null
           if (epoch === epochRef.current) setBusy('')
         }
-      }, [runDay, bumpEpoch])
+      }, [bump, runDay])
 
       const choosePlan = useCallback((index) => {
-        const snapshot = docRef.current
-        const chosen = snapshot.plans[index]
-        if (!chosen) return
-        const generated = Object.keys(snapshot.days || {}).length
-        const confirmed = Object.keys(snapshot.confirmed || {}).filter((key) => snapshot.confirmed[key]).length
-        if (generated > 0 || confirmed > 0) {
-          const ok = window.confirm(`换方案会清空已经生成的 ${generated} 天${confirmed ? `（其中 ${confirmed} 天已确认）` : ''}，确定吗？`)
-          if (!ok) return
-        }
-        bumpEpoch()
-        packingRef.current = false
-        setNotice('')
-        setDoc((prev) => ({
-          ...prev,
-          planIndex: index,
-          step: 3,
-          days: {},
-          weather: {},
-          locks: {},
-          confirmed: {},
-          packing: null,
-          packingChecked: {},
-          updatedAt: new Date().toISOString(),
-        }))
-        setTimeout(() => { void runAll(chosen, { force: true, ignoreBlocks: true }) }, 60)
-      }, [runAll, bumpEpoch])
+        const snapshot = tripRef.current
+        const plan = snapshot.plans[index]
+        if (!plan) return
+        bump()
+        packRef.current = false
+        setTrip((prev) => ({ ...prev, planIndex: index, stage: 'days', days: {}, weather: {}, locks: {}, confirmed: {}, packing: null, checked: {}, updatedAt: new Date().toISOString() }))
+        setTimeout(() => { void runAll(plan) }, 60)
+      }, [bump, runAll])
 
       const generatePacking = useCallback(async () => {
-        const snapshot = docRef.current
-        const currentPlan = snapshot.planIndex != null ? snapshot.plans[snapshot.planIndex] : null
-        if (!currentPlan) return
-        bumpEpoch()
+        const snapshot = tripRef.current
+        const plan = snapshot.plans[snapshot.planIndex]
+        if (!plan) return
+        bump()
         const epoch = epochRef.current
         const controller = new AbortController()
         abortRef.current = controller
         setBusy('packing')
         setError('')
-        setNotice('')
         try {
-          const data = await callApi('/packing', { brief: snapshot.brief, plan: currentPlan }, controller.signal)
+          const data = await callApi('/packing', { brief: snapshot.basic, plan }, controller.signal)
           if (epoch !== epochRef.current) return
-          setDoc((prev) => ({
-            ...prev,
-            packing: { groups: data.groups || [] },
-            packingChecked: {},
-            updatedAt: new Date().toISOString(),
-          }))
+          setTrip((prev) => ({ ...prev, packing: { groups: data.groups || [] }, checked: {}, updatedAt: new Date().toISOString() }))
         } catch (failure) {
           if (epoch !== epochRef.current) return
           if (failure && failure.name === 'AbortError') return
@@ -1574,104 +1429,23 @@ window.__ModuleLoader__.load({
           if (abortRef.current === controller) abortRef.current = null
           if (epoch === epochRef.current) setBusy('')
         }
-      }, [bumpEpoch])
-
-      const refreshWeather = useCallback(async (index) => {
-        const snapshot = docRef.current
-        const day = snapshot.days[index]
-        if (!day) return
-        const date = dayDate(snapshot.brief, index)
-        const epoch = epochRef.current
-        const controller = new AbortController()
-        abortRef.current = controller
-        setBusy(`weather:${index}`)
-        setError('')
-        try {
-          const data = await callApi('/weather', {
-            city: day.city,
-            date,
-            lat: day.lat,
-            lon: day.lon,
-          }, controller.signal)
-          if (epoch !== epochRef.current) return
-          setDoc((prev) => ({ ...prev, weather: { ...prev.weather, [index]: { ...data.weather, date } } }))
-        } catch (failure) {
-          if (epoch !== epochRef.current) return
-          if (failure && failure.name === 'AbortError') return
-          setError(messageOf(failure))
-        } finally {
-          if (abortRef.current === controller) abortRef.current = null
-          if (epoch === epochRef.current) setBusy((current) => (current === `weather:${index}` ? '' : current))
-        }
-      }, [])
+      }, [bump])
 
       useEffect(() => {
-        if (doc.step !== 4) return
-        if (doc.packing) return
-        if (packingRef.current) return
-        packingRef.current = true
+        if (trip.stage !== 'packing' || trip.packing || packRef.current) return
+        packRef.current = true
         void generatePacking()
-      }, [doc.step, doc.packing, generatePacking])
+      }, [trip.stage, trip.packing, generatePacking])
 
-      const handlePrint = () => {
-        const snapshot = docRef.current
-        if (Object.keys(snapshot.days || {}).length === 0) {
-          setError('还没有生成任何一天的内容。回到第 3 步生成并确认每天，再来打印。')
-          return
-        }
+      const refreshWeather = useCallback(async (index) => {
+        const snapshot = tripRef.current
+        const day = snapshot.days[index]
+        if (!day) return
+        const date = addDays(snapshot.basic.start, index - 1)
+        setBusy(`weather:${index}`)
         try {
-          openPrint(snapshot)
-        } catch (failure) {
-          setError(messageOf(failure))
-        }
-      }
-
-      const handleExport = () => {
-        try {
-          downloadText(
-            JSON.stringify(docRef.current, null, 2),
-            `即刻出发-${docRef.current.brief.destination || '行程'}.json`,
-            'application/json;charset=utf-8'
-          )
-        } catch (failure) {
-          setError(messageOf(failure))
-        }
-      }
-
-      const handleReset = () => {
-        if (!window.confirm('清空当前行程，重新开一份？')) return
-        bumpEpoch()
-        packingRef.current = false
-        setDoc(emptyDoc())
-        setBusy('')
-        setError('')
-        setNotice('')
-      }
-
-      const handleBack = () => {
-        if (busy && !window.confirm('模型还在生成，现在回到对话会丢掉正在生成的那一天。确定离开？')) return
-        onBack()
-      }
-
-      const handleBriefChange = (brief) => {
-        const previous = docRef.current.brief
-        const dateChanged = previous.startDate !== brief.startDate
-        patch((state) => ({ ...state, brief, ...(dateChanged ? { weather: {} } : {}) }))
-      }
-
-      const loadSample = useCallback(async () => {
-        const snapshot = docRef.current
-        const busyWork = Object.keys(snapshot.days || {}).length > 0 || snapshot.plans.length > 0
-        if (busyWork && !window.confirm('载入示例会覆盖当前行程，确定吗？')) return
-        setBusy('sample')
-        setError('')
-        try {
-          const response = await fetch(API + '/sample')
-          if (!response.ok) throw new Error(`示例行程读取失败（HTTP ${response.status}）`)
-          const data = await response.json()
-          const next = sanitizeDoc(data)
-          setDoc({ ...next, step: 5, updatedAt: new Date().toISOString() })
-          setNotice('已载入示例行程：可以直接看逐日卡、总览和打印效果，也可以用「清空重来」回到空白。')
+          const data = await callApi('/weather', { city: day.city, date, lat: day.lat, lon: day.lon })
+          setTrip((prev) => ({ ...prev, weather: { ...prev.weather, [index]: { ...data.weather, date } } }))
         } catch (failure) {
           setError(messageOf(failure))
         } finally {
@@ -1679,147 +1453,130 @@ window.__ModuleLoader__.load({
         }
       }, [])
 
-      const handleImport = useCallback(async (file) => {
+      const handlePrint = () => {
+        try {
+          openPrint(tripRef.current)
+        } catch (failure) {
+          setError(messageOf(failure))
+        }
+      }
+
+      const handleExport = () => {
+        const blob = new Blob([JSON.stringify(tripRef.current, null, 2)], { type: 'application/json' })
+        const url = URL.createObjectURL(blob)
+        const link = document.createElement('a')
+        link.href = url
+        link.download = '即刻出发-行程.json'
+        link.click()
+        URL.revokeObjectURL(url)
+      }
+
+      const handleImport = async (file) => {
         try {
           const text = await file.text()
           const parsed = JSON.parse(text)
-          if (!parsed || typeof parsed !== 'object') throw new Error('文件内容不是一份行程')
-          const next = sanitizeDoc(parsed)
-          setDoc({ ...next, updatedAt: new Date().toISOString() })
+          const doc = parsed.doc || parsed
+          const basic = doc && doc.basic ? sanitizeBasic(doc.basic) : legacyBasic(doc)
+          if (!basic) throw new Error('文件不是一份行程')
+          setTrip({ ...emptyTrip(), ...doc, basic, stage: 'summary' })
           setNotice('已导入行程。')
           setError('')
         } catch (failure) {
           setError(`导入失败：${messageOf(failure)}`)
         }
-      }, [])
-
-      const gotoStep = (step) => {
-        if (step > maxStep) return
-        patch({ step })
       }
 
-      const busyText = (value) => {
-        if (value === 'all') return '正在一天一天排…'
-        if (value === 'skeleton') return '正在排路线…'
-        if (value === 'packing') return '正在列清单…'
-        if (value === 'sample') return '正在载入示例…'
-        const match = /^(day|weather):(\d+)$/.exec(String(value))
-        if (match) return match[1] === 'weather' ? `正在查第 ${match[2]} 天天气…` : `正在排第 ${match[2]} 天…`
-        return '模型工作中…'
+      const handleReset = () => {
+        if (!window.confirm('清空当前行程，重新开一份？')) return
+        bump()
+        packRef.current = false
+        setTrip(emptyTrip())
+        setError('')
+        setNotice('')
       }
 
-      return h('div', { className: 'tg-root' },
+      const stage = trip.stage
+      const plan = trip.planIndex != null ? trip.plans[trip.planIndex] : null
+      const stageIndex = ['basic', 'skeleton', 'days', 'packing', 'summary'].indexOf(stage)
+      const canJump = (target) => target < stageIndex
+
+      return h('div', { className: 'tg-app' },
         Style(),
         h('div', { className: 'tg-shell' },
           h('div', { className: 'tg-top' },
-            h('div', { className: 'tg-mark' }, h(Mark, { size: 24 })),
-            h('div', { className: 'tg-toptext' },
-              h('h1', { className: 'tg-h1' }, '即刻出发'),
-              h('div', { className: 'tg-muted' }, doc.title || '把一趟旅行拆成能照着走的行程单')),
-            h('div', { className: 'tg-spacer' }),
-            busy ? h(Busy, { text: busyText(busy) }) : null,
-            busy ? h('button', { className: 'tg-btn tg-btn-ghost', onClick: stopGeneration }, '停止生成') : null,
-            h('button', { className: 'tg-btn tg-btn-ghost', onClick: handleBack }, '回到对话')),
+            h('div', { className: 'tg-brand' }, h('span', { className: 'tg-mark' }, h(Mark, { size: 15 })), '即刻出发'),
+            h('div', { className: 'tg-top-spacer' }),
+            h('div', { className: 'tg-top-meta' },
+              trip.basic.to ? h('span', null, h('b', null, trip.basic.to)) : null,
+              trip.basic.to ? h('span', null, `${dayCount(trip.basic)} 天 · ${people(trip.basic)} 人 · ${roomsTotal(trip.basic)} 间房`) : null),
+            h('button', { type: 'button', className: 'tg-ghost', onClick: onBack }, '回到对话')),
 
-          h(Stepper, { step: doc.step, maxStep, onJump: gotoStep }),
+          stage !== 'land' ? h(Rail, {
+            stage,
+            onJump: (target) => {
+              if (target < stageIndex) setStage(['basic', 'skeleton', 'days', 'packing', 'summary'][target])
+            },
+          }) : null,
 
-          error ? h('div', { className: 'tg-error', role: 'alert', style: { display: 'flex', gap: '10px', alignItems: 'center' } },
+          error ? h('div', { className: 'tg-note tg-note-danger', style: { marginBottom: '14px' } },
             h('span', { style: { flex: 1 } }, error),
-            h('button', { className: 'tg-mini', onClick: () => setError('') }, '知道了')) : null,
-
-          notice ? h('div', { className: 'tg-notice' },
+            h('button', { type: 'button', className: 'tg-link', onClick: () => setError('') }, '知道了')) : null,
+          notice ? h('div', { className: 'tg-note', style: { marginBottom: '14px' } },
             h('span', { style: { flex: 1 } }, notice),
-            h('button', { className: 'tg-mini', onClick: () => setNotice('') }, '知道了')) : null,
+            h('button', { type: 'button', className: 'tg-link', onClick: () => setNotice('') }, '知道了')) : null,
 
-          stale && doc.step >= 2 ? h('div', { className: 'tg-notice' },
-            h('span', { style: { flex: 1 } }, '基础信息改过了，现在这份路线是按旧信息排的。'),
-            h('button', { className: 'tg-btn', onClick: generateSkeleton }, '按新信息重新生成')) : null,
-
-          doc.step === 1 ? h(BriefStep, {
-            brief: doc.brief,
-            onChange: handleBriefChange,
+          stage === 'land' ? h(Landing, { trip, onStart: start, onLoadSample: loadSample, busy }) : null,
+          stage === 'basic' ? h(BasicScreen, {
+            basic: trip.basic,
+            onChange: (basic) => patch({ basic }),
             onGenerate: generateSkeleton,
-            onLoadSample: loadSample,
             busy,
+            error: '',
           }) : null,
-
-          doc.step === 2 ? h(SkeletonStep, {
-            doc,
-            onRegenerate: generateSkeleton,
+          stage === 'skeleton' ? h(SkeletonScreen, {
+            trip,
             onChoose: choosePlan,
+            onRegenerate: generateSkeleton,
             busy,
+            error: '',
           }) : null,
-
-          doc.step === 3 && plan ? h(DayStep, {
-            doc,
+          stage === 'days' && plan ? h(DaysScreen, {
+            trip,
             plan,
             busy,
-            onGenerateAll: () => { void runAll(plan) },
-            onGenerateDay: (index) => { void runDay(index, plan) },
             onPatchDay: (index, next) => patch((prev) => ({ ...prev, days: { ...prev.days, [index]: next } })),
-            onToggleLock: (index) => patch((prev) => ({ ...prev, locks: { ...prev.locks, [index]: !prev.locks[index] } })),
+            onLock: (index) => patch((prev) => ({ ...prev, locks: { ...prev.locks, [index]: !prev.locks[index] } })),
             onConfirm: (index) => patch((prev) => ({ ...prev, confirmed: { ...prev.confirmed, [index]: !prev.confirmed[index] } })),
-            onBack: () => patch({ step: 2 }),
-            onNext: () => patch({ step: 4 }),
-            onRefreshWeather: (index) => { void refreshWeather(index) },
+            onRegenerate: (index) => { void runDay(index, plan) },
+            onWeather: (index) => { void refreshWeather(index) },
+            onGenerateAll: () => { void runAll(plan) },
+            onStop: () => { bump(); setBusy(''); setNotice('已停止生成，已完成的天会保留。') },
+            onNext: () => setStage('packing'),
+            onBack: () => setStage('skeleton'),
           }) : null,
-
-          doc.step === 4 && plan ? h(PackingStep, {
-            doc,
-            plan,
-            brief: doc.brief,
-            busy,
+          stage === 'packing' ? h(PackingScreen, {
+            trip,
+            busy: busy === 'packing',
             onGenerate: () => { void generatePacking() },
-            onToggle: (key) => patch((prev) => ({ ...prev, packingChecked: { ...prev.packingChecked, [key]: !prev.packingChecked[key] } })),
-            onBack: () => patch({ step: 3 }),
-            onNext: () => patch({ step: 5 }),
+            onToggle: (key) => patch((prev) => ({ ...prev, checked: { ...prev.checked, [key]: !prev.checked[key] } })),
+            onBack: () => setStage('days'),
+            onNext: () => setStage('summary'),
           }) : null,
-
-          doc.step === 5 && plan ? h(SummaryStep, {
-            doc,
+          stage === 'summary' && plan ? h(SummaryScreen, {
+            trip,
             plan,
-            brief: doc.brief,
+            busy,
             onPrint: handlePrint,
             onExport: handleExport,
             onImport: handleImport,
             onReset: handleReset,
-            onBack: () => patch({ step: 4 }),
+            onEditBasic: () => setStage('basic'),
           }) : null,
 
-          h('div', { className: 'tg-hint', style: { marginTop: '20px', textAlign: 'center' } },
-            '价格为模型估算，出行前请核实；天气只覆盖未来约 16 天。')))
+          h('div', { className: 'tg-hint', style: { textAlign: 'center', marginTop: '26px' } }, '价格为估算，出行前请核实；天气只覆盖未来约 16 天。')))
     }
 
     // ---------------------------------------------------------------- launch
-
-    class SlotBoundary extends React.Component {
-      constructor(props) {
-        super(props)
-        this.state = { error: null }
-      }
-
-      static getDerivedStateFromError(error) {
-        return { error }
-      }
-
-      componentDidCatch(error) {
-        console.error('[travel-guide] render failed', error)
-      }
-
-      render() {
-        if (this.state.error) {
-          const message = this.state.error && this.state.error.message ? this.state.error.message : String(this.state.error)
-          return h('div', { className: 'tg-root' },
-            Style(),
-            h('div', { className: 'tg-shell' },
-              h('div', { className: 'tg-error', role: 'alert', style: { display: 'block' } },
-                h('b', null, '页面渲染出错'),
-                h('div', { style: { margin: '6px 0' } }, message),
-                h('button', { className: 'tg-btn', onClick: () => this.setState({ error: null }) }, '重试'))))
-        }
-        return this.props.children
-      }
-    }
 
     return {
       inject: ['slots'],
@@ -1835,7 +1592,7 @@ window.__ModuleLoader__.load({
         }
         ctx.slots.inject('main', () => ctx.slots.register(
           { name: 'main', key: PANEL },
-          () => h(SlotBoundary, null, h(TravelGuidePage, { onBack: () => show(null) }))
+          () => h(TravelGuidePage, { onBack: () => show(null) })
         ))
         ctx.slots.inject('sidebar.panellist', () => ctx.slots.register(
           { name: 'sidebar.panellist', id: PANEL, order: 30, label: () => '即刻出发' },
