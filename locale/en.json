@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Set off now",
-    "description": "Turn a domestic trip into an executable day-by-day itinerary: weather, transport, tickets, food, stays and a packing list, then print it as a PDF.",
+    "description": "Turn a domestic trip into an executable day-by-day itinerary: weather, transport, tickets, food, stays and a packing list, then print it as a PDF. Author: Yoki-Wang (ado_yoki@163.com). Feature requests and suggestions: contact the author directly.",
     "detail": "docs/DETAIL.md"
   }
 }
