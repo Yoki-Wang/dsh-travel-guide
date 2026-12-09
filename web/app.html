@@ -938,6 +938,13 @@ function validateAndGo(next){
     .then(results=>{
       const bad=list.filter((name,i)=>{const r=results[i];return !(r&&r.ok);});
       if(bad.length){
+        const network=results.some(r=>r&&r.reason==='network');
+        if(network&&bad.length===results.filter((r,i)=>!r||!r.ok).length){
+          showDialog('网络问题，地点暂时无法校验',
+            '<b>我们连不上地点校验服务。</b><br><br>已内置的常见城市/省份/路线不受影响；如果「'+bad.map(esc).join('、')+'」是冷门地点，请稍后重试。',
+            [{label:'重试',fn:'closeDialog();validateAndGo('+next+')'},{label:'知道了',ghost:true,fn:'closeDialog()'}]);
+          return;
+        }
         showDialog('这些地点没有识别到',
           '<b>'+bad.map(esc).join('、')+'</b><br><br>请检查是否写错，或换成「城市 / 省份 / 常见路线」，例如：成都、四川、川西大环线、云贵川。',
           [{label:'去修改',fn:'closeDialog()'}]);
