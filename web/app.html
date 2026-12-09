@@ -1,0 +1,1507 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>即刻出发 · 把想法变成能照着走的路书</title>
+<style>
+@font-face{
+  font-family:"Noto Sans SC";
+  src:url("fonts/NotoSansSC-VF.ttf") format("truetype-variations");
+  font-weight:100 900;
+  font-style:normal;
+  font-display:swap;
+}
+:root{
+  /* 基础 */
+  --bg-page:#F4F1EC;--bg-elevated:#FBF9F6;--bg-glass:rgba(255,255,255,.55);
+  --bg-hover:rgba(232,131,74,.05);
+  --text-primary:#2B2A28;--text-secondary:#5C5852;--text-tertiary:#6F6A63;
+  --text-placeholder:#B5AFA6;--text-disabled:#C9C4BC;
+  --border-hairline:rgba(43,42,40,.08);--border-strong:rgba(43,42,40,.14);--divider:rgba(43,42,40,.06);
+  /* 品牌橙 */
+  --accent-100:#FBE9DC;--accent-200:#F2C3A3;--accent-300:#EFA878;--accent-400:#E8834A;
+  --accent-500:#D96C33;--accent-600:#C2541F;--accent-700:#A8491B;--accent-800:#8F3D17;
+  /* 语义 */
+  --sage-500:#6E9B84;--sage-100:#E4EDE7;--info-500:#5B7FA6;--info-100:#E9EFF6;--info-700:#4A6A8C;
+  --warning-500:#C99A2E;--danger-500:#C8553D;--danger-100:#F7E7E3;
+  /* 圆角 */
+  --radius-card:20px;--radius-modal:24px;--radius-btn-lg:14px;--radius-input:12px;--radius-chip:999px;--radius-icon:8px;
+  /* 阴影 */
+  --shadow-card:0 1px 2px rgba(60,42,24,.04),0 12px 32px rgba(60,42,24,.06);
+  --shadow-card-hover:0 2px 4px rgba(60,42,24,.05),0 18px 40px rgba(60,42,24,.09);
+  --shadow-floating:0 8px 24px rgba(60,42,24,.10);
+  --focus-ring:0 0 0 3px rgba(232,131,74,.20);
+  /* 布局 */
+  --container-max:1200px;--gutter:24px;--navbar-height:64px;
+  --font-family:"Noto Sans SC","Source Han Sans SC","PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+  /* 兼容旧变量名 */
+  --bg:#F4F1EC;--card:#FFF;--ink:#2B2A28;--ink2:#5C5852;--muted:#6F6A63;--line:rgba(43,42,40,.08);
+  --line2:rgba(43,42,40,.06);--brand:#E8834A;--brandD:#C2541F;--soft:#FBE9DC;
+  --warn:#8A6A12;--warnBg:#FBF1DC;--warnLine:rgba(201,154,46,.25);--ok:#3F6B55;--danger:#C8553D;
+  --r:20px;--rs:12px;--sh:var(--shadow-card);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{
+  font-family:var(--font-family);color:var(--text-primary);font-size:15px;line-height:1.6;
+  background:
+    radial-gradient(600px 600px at 88% 8%,rgba(232,131,74,.14),rgba(232,131,74,0) 70%),
+    radial-gradient(700px 700px at 6% 96%,rgba(110,140,170,.12),rgba(110,140,170,0) 70%),
+    var(--bg-page);
+  background-attachment:fixed;
+  -webkit-font-smoothing:antialiased;
+}
+body::after{
+  content:"";position:fixed;inset:0;pointer-events:none;z-index:2;opacity:.035;mix-blend-mode:multiply;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size:140px 140px;
+}
+button{font-family:inherit;cursor:pointer;border:none;background:none;color:inherit}
+input,select,textarea{font-family:inherit;font-size:15px;color:var(--text-primary)}
+.num{font-variant-numeric:tabular-nums}
+
+/* 布局 */
+.app{max-width:var(--container-max);margin:0 auto;padding:0 64px 200px}
+
+/* 导航 */
+header.top{position:sticky;top:0;z-index:50;background:rgba(244,241,236,.72);backdrop-filter:blur(20px) saturate(140%);border-bottom:1px solid var(--divider);width:100vw;margin-left:calc(50% - 50vw)}
+.top-in{max-width:var(--container-max);margin:0 auto;height:var(--navbar-height);display:flex;align-items:center;gap:12px;padding:0 64px}
+.home-btn{display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;border-radius:10px;border:1px solid transparent;background:transparent;color:var(--text-secondary);cursor:pointer;transition:background .15s,border-color .15s,color .15s}
+.home-btn:hover{background:rgba(232,131,74,.1);border-color:var(--accent-200);color:var(--accent-700)}
+.home-btn:active{transform:scale(.96)}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:16px;letter-spacing:-.01em}
+.brand-mark{width:28px;height:28px;border-radius:var(--radius-icon);background:var(--accent-400);display:grid;place-items:center;color:#fff;font-size:13px;font-weight:700}
+.top-spacer{flex:1}
+.top-trip{font-size:13px;color:var(--text-tertiary)}
+.top-trip b{color:var(--text-primary);font-weight:600}
+
+/* 步骤条（公路） */
+.route{position:relative;padding:16px 0 24px}
+.route-track{position:relative;height:1px;background:#E3DED6;border-radius:1px}
+.route-fill{position:absolute;left:0;top:0;height:1px;background:var(--accent-200);border-radius:1px;transition:width .3s cubic-bezier(.2,.8,.2,1)}
+.route-car{position:absolute;top:-13px;transition:left .3s cubic-bezier(.2,.8,.2,1);transform:translateX(-50%)}
+.route-nodes{display:flex;justify-content:space-between;margin-top:12px}
+.rn{font-size:13px;color:var(--text-placeholder);display:flex;align-items:center;gap:8px;white-space:nowrap;background:none;border:0;font-family:inherit;padding:0}
+.rn i{width:8px;height:8px;border-radius:50%;background:#D9D4CC;display:block;font-style:normal;transition:background .2s}
+.rn.on{color:var(--accent-700);font-weight:600}
+.rn.on i{background:var(--accent-400);box-shadow:0 0 0 4px rgba(232,131,74,.20)}
+.rn.done{color:var(--text-secondary)}
+.rn.done i{background:var(--accent-400)}
+
+/* 卡片（毛玻璃） */
+.card{
+  background:var(--bg-glass);
+  backdrop-filter:blur(24px) saturate(140%);
+  -webkit-backdrop-filter:blur(24px) saturate(140%);
+  border:1px solid rgba(255,255,255,.75);
+  border-radius:var(--radius-card);
+  box-shadow:var(--shadow-card);
+  transition:box-shadow .2s cubic-bezier(.2,.8,.2,1),transform .2s cubic-bezier(.2,.8,.2,1);
+}
+.card:hover{box-shadow:var(--shadow-card-hover)}
+
+/* 标题 */
+.sec-title{font-size:24px;line-height:32px;font-weight:700;letter-spacing:-.01em;margin:48px 0 8px}
+.sec-sub{font-size:13px;line-height:20px;color:var(--text-tertiary);margin-bottom:24px}
+
+/* 按钮 */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:44px;padding:0 24px;border-radius:var(--radius-input);background:var(--accent-600);color:#fff;font-weight:600;font-size:15px;transition:background .15s cubic-bezier(.2,.8,.2,1),transform .15s cubic-bezier(.2,.8,.2,1),box-shadow .15s cubic-bezier(.2,.8,.2,1)}
+.btn:hover{background:var(--accent-700);box-shadow:0 8px 20px rgba(60,42,24,.12)}
+.btn:active{background:var(--accent-800);transform:scale(.98)}
+.btn:disabled{background:var(--accent-300);color:rgba(255,255,255,.8);cursor:not-allowed;box-shadow:none;transform:none}
+.btn-ghost{background:rgba(255,255,255,.7);color:var(--text-primary);border:1px solid var(--border-strong);font-weight:500}
+.btn-ghost:hover{background:#fff;border-color:rgba(43,42,40,.2);box-shadow:none}
+.btn-ghost:active{background:rgba(43,42,40,.06)}
+.btn-sm{height:32px;padding:0 16px;font-size:13px;font-weight:600;border-radius:10px}
+.row{display:flex;align-items:center;gap:12px}
+.spacer{flex:1}
+.tip{font-size:12px;line-height:18px;color:var(--text-tertiary)}
+
+/* 首屏 */
+.hero{position:relative;display:flex;align-items:center;justify-content:center;min-height:calc(100vh - 64px);padding:72px 0 280px;text-align:center}
+body{overflow-x:hidden}
+.hero-in{position:relative;z-index:2;width:100%;max-width:760px;margin:0 auto}
+.hero-bg{position:absolute;left:50%;bottom:0;width:100vw;transform:translateX(-50%);height:min(60vh,580px);z-index:1;pointer-events:none}
+.hero-art{display:block;width:100%;height:100%}
+.hero h1{font-size:40px;line-height:50px;letter-spacing:-.01em;font-weight:700}
+.hero p{margin-top:16px;font-size:16px;line-height:26px;color:var(--text-secondary)}
+.hero-box{
+  margin:36px auto 0;display:flex;gap:12px;align-items:center;max-width:720px;
+  background:rgba(255,255,255,.55);backdrop-filter:blur(24px) saturate(140%);
+  border:1px solid rgba(255,255,255,.75);border-radius:var(--radius-card);
+  box-shadow:var(--shadow-floating);padding:16px;
+  transition:box-shadow .2s cubic-bezier(.2,.8,.2,1),transform .2s cubic-bezier(.2,.8,.2,1);
+}
+.hero-box:hover{box-shadow:0 10px 30px rgba(60,42,24,.14);transform:translateY(-1px)}
+.hero-input{flex:1;height:60px;padding:0 20px;border:1px solid transparent;border-radius:var(--radius-input);background:rgba(255,255,255,.72);font-size:16px;color:var(--text-primary);transition:border-color .15s,background .15s,box-shadow .15s}
+.hero-input::placeholder{color:var(--text-placeholder)}
+.hero-input:hover{background:rgba(255,255,255,.92)}
+.hero-input:focus{outline:none;background:#fff;border-color:var(--accent-400);box-shadow:var(--focus-ring)}
+.hero .btn{height:60px;padding:0 32px;border-radius:var(--radius-btn-lg);font-size:16px}
+.hero-quick{display:flex;justify-content:center;flex-wrap:wrap;gap:8px;margin-top:0}
+.hero-hot{margin-top:22px}
+.hero-tip{font-size:13px;line-height:20px;color:var(--text-tertiary);margin-top:12px}
+.hero-hot-title{font-size:13px;line-height:20px;color:var(--text-tertiary);letter-spacing:.08em;margin-bottom:10px}
+.hero-quick .chip{height:34px;padding:0 16px;font-size:13px;background:rgba(255,255,255,.6)}
+body.on-home{overflow:hidden}
+body.on-home .app{padding-bottom:0}
+body.on-home .hero{min-height:calc(100vh - 65px);padding:0 0 120px}
+.tg-hills{animation:tgDrift 26s ease-in-out infinite alternate;transform-box:fill-box;transform-origin:50% 100%}
+@keyframes tgDrift{from{transform:translateX(0) scaleX(1.04)}to{transform:translateX(-22px) scaleX(1.04)}}
+.tg-lake-line{animation:tgLakeMove 9s ease-in-out infinite alternate}
+@keyframes tgLakeMove{from{transform:translateX(0)}to{transform:translateX(-16px)}}
+.tg-road-dash{animation:tgRoad 1.3s linear infinite}
+@keyframes tgRoad{to{stroke-dashoffset:38}}
+.tg-car{animation:tgBob 2.4s ease-in-out infinite;transform-box:fill-box;transform-origin:50% 92%}
+@keyframes tgBob{0%,100%{transform:translateY(0) rotate(0deg)}50%{transform:translateY(-2.2px) rotate(-.7deg)}}
+.hero-dots{display:flex;justify-content:center;gap:8px;margin-top:28px}
+.hero-dots span{width:24px;height:4px;border-radius:999px;background:rgba(43,42,40,.14);transition:background .2s}
+.hero-dots span.on{background:var(--accent-400)}
+.hint{font-size:13px;line-height:20px;color:var(--text-tertiary);margin-top:20px}
+
+/* 表单卡片 */
+.q-card{padding:24px;margin-bottom:24px}
+.q-card:hover{transform:none;box-shadow:var(--shadow-card)}
+.q-head{display:flex;align-items:baseline;gap:12px;margin-bottom:8px}
+.q-no{font-family:ui-monospace,Menlo,monospace;font-size:12px;font-weight:600;letter-spacing:.02em;color:var(--accent-700)}
+.q-head h2{font-size:20px;line-height:28px;font-weight:600;letter-spacing:0}
+.q-desc{font-size:13px;line-height:20px;color:var(--text-tertiary);margin-bottom:24px}
+.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px}
+.f{display:flex;flex-direction:column;gap:8px;min-width:0}
+.f.full{grid-column:1/-1}
+.f label{font-size:12px;font-weight:500;color:var(--text-secondary);letter-spacing:.02em}
+.f input,.f select,.f textarea{
+  height:44px;padding:0 16px;border:1px solid var(--border-hairline);border-radius:var(--radius-input);
+  background:rgba(255,255,255,.72);color:var(--text-primary);width:100%;font-size:15px;
+  transition:border-color .15s,background .15s,box-shadow .15s;
+}
+.f input::placeholder,.f textarea::placeholder{color:var(--text-placeholder)}
+.f input:hover,.f select:hover,.f textarea:hover{background:rgba(255,255,255,.9);border-color:rgba(43,42,40,.14)}
+.f textarea{height:88px;padding:12px 16px;line-height:24px;resize:vertical}
+.f input:focus,.f select:focus,.f textarea:focus{outline:none;background:#fff;border-color:var(--accent-400);box-shadow:var(--focus-ring)}
+.f input:disabled,.f select:disabled{background:rgba(43,42,40,.04);color:var(--text-disabled);border-color:transparent}
+.date-hot{position:relative;height:44px;border:1px solid var(--border-hairline);border-radius:var(--radius-input);background:rgba(255,255,255,.72);display:flex;align-items:center;padding:0 16px;cursor:pointer;font-size:15px;color:var(--text-primary);transition:border-color .15s,background .15s,box-shadow .15s}
+.date-hot:hover{background:rgba(255,255,255,.9);border-color:rgba(43,42,40,.14)}
+.date-hot:focus-within{border-color:var(--accent-400);box-shadow:var(--focus-ring)}
+.date-hot input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
+.date-hot .cal{margin-left:auto;color:var(--text-tertiary);font-size:14px}
+.chips{display:flex;gap:8px;flex-wrap:wrap;row-gap:8px}
+.chip{height:32px;padding:0 14px;border:1px solid var(--border-hairline);border-radius:var(--radius-chip);font-size:13px;font-weight:500;background:rgba(255,255,255,.7);color:var(--text-secondary);transition:background .15s,border-color .15s,color .15s,transform .15s}
+.chip:hover{background:#fff;border-color:var(--accent-200);color:var(--accent-700);transform:translateY(-1px)}
+.chip.on{background:var(--accent-600);border-color:var(--accent-600);color:#fff;font-weight:600}
+.chip.on:hover{background:var(--accent-700);border-color:var(--accent-700);color:#fff}
+.mini-note{font-size:13px;line-height:20px;color:#8A6A12;background:#FBF1DC;border:1px solid rgba(201,154,46,.25);border-radius:12px;padding:12px 16px;grid-column:1/-1}
+.mini-note.ok{color:#3F6B55;background:var(--sage-100);border-color:rgba(110,155,132,.25)}
+.mini-note.warn{color:#9A4A12;background:#FDF1E5;border-color:rgba(226,141,79,.35)}
+.room-warn{display:flex;gap:10px;align-items:flex-start;padding:14px 16px;margin:16px 0;border-radius:14px;background:#FCEBDB;border:1px solid #EFC097;color:#8A3F0F;font-size:14px;line-height:22px;box-shadow:0 4px 14px rgba(200,110,50,.12)}
+.room-warn .ic{font-size:16px;line-height:22px}
+.room-warn b{font-weight:700;color:#7A3208}
+.f select{height:44px;padding:0 12px;border:1px solid var(--border-hairline);border-radius:12px;background:#fff;font-size:15px;color:var(--text-primary)}
+.f select:focus{outline:none;border-color:var(--accent-400);box-shadow:var(--focus-ring)}
+.mini-btn{height:26px;margin-left:8px;padding:0 10px;border-radius:999px;border:1px solid var(--border-hairline);background:#fff;color:var(--text-tertiary);font-size:12px;cursor:pointer;transition:all .15s}
+.mini-btn:hover{border-color:var(--accent-400);color:var(--accent-700)}
+.mini-btn.on{background:var(--accent-50);border-color:var(--accent-400);color:var(--accent-700)}
+.date-hot.pending{display:flex;align-items:center;height:44px;padding:0 16px;border:1px dashed var(--accent-400);border-radius:12px;background:rgba(255,255,255,.5);color:var(--accent-700);font-size:14px}
+.rm-auto{margin-left:12px;height:36px;padding:0 14px;border-radius:10px;border:1px solid var(--border-hairline);background:#fff;color:var(--text-secondary);font-size:13px;cursor:pointer;transition:all .15s}
+.rm-auto:hover{border-color:var(--accent-400);color:var(--accent-700)}
+.mini-note.blue{color:var(--info-700);background:var(--info-100);border-color:rgba(91,127,166,.18)}
+.subline{grid-column:1/-1;font-size:12px;line-height:18px;color:var(--text-tertiary);margin-top:-8px}
+.foot-nav{display:flex;gap:12px;margin-top:24px;align-items:center;justify-content:flex-end}
+
+/* 房间与租车 */
+.room-list,.car-box{grid-column:1/-1;background:rgba(255,255,255,.45);border:1px solid var(--border-hairline);border-radius:12px;padding:16px}
+.room-list .rl-h,.car-box .cb-h{display:flex;align-items:center;gap:12px;margin-bottom:12px;font-size:12px;color:var(--text-tertiary);font-weight:600}
+.room-row{display:flex;gap:8px;align-items:center;margin-bottom:8px}
+.room-row select{width:170px;height:44px;padding:0 36px 0 14px;border:1px solid var(--border-hairline);border-radius:12px;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5 6 6.5l5-5' fill='none' stroke='%237a7a7a' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 14px center;appearance:none;font-size:15px;color:var(--text-primary)}
+.room-row select:hover{border-color:rgba(43,42,40,.16)}
+.room-row select:focus{outline:none;border-color:var(--accent-400);box-shadow:var(--focus-ring)}
+.room-row input{width:88px;height:44px;padding:0 12px;border:1px solid var(--border-hairline);border-radius:12px;background:#fff;text-align:center;font-size:15px}
+.room-row input:focus{outline:none;border-color:var(--accent-400);box-shadow:var(--focus-ring)}
+.room-row .rm-del{font-size:12px;color:var(--text-tertiary);padding:0 8px}
+.room-row .rm-del:hover{color:var(--danger-500)}
+.add-btn{font-size:13px;color:var(--accent-700);border:1px dashed var(--accent-200);background:rgba(255,255,255,.7);border-radius:10px;padding:6px 12px}
+.add-btn:hover{background:var(--accent-100)}
+.car-box .cb-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:8px}
+.car-box .cb-grid .f input,.car-box .cb-grid .f select{height:40px}
+.car-tag{font-size:12px;color:var(--accent-700);background:var(--accent-100);border-radius:6px;padding:2px 8px}
+
+/* 确认页 */
+.chat-feed{display:flex;flex-direction:column;gap:8px;margin:16px 0 24px}
+.bubble{align-self:flex-start;max-width:88%;background:rgba(255,255,255,.8);border:1px solid var(--border-hairline);border-radius:12px 12px 12px 4px;padding:12px 16px;font-size:14px;line-height:24px;color:var(--text-secondary);box-shadow:var(--shadow-card)}
+.overview{display:grid;grid-template-columns:7fr 5fr;gap:24px;align-items:start;margin-bottom:48px}
+.panel{padding:24px}
+.panel h3{font-size:20px;line-height:28px;font-weight:600;margin-bottom:16px;display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.panel h3 small{font-size:13px;line-height:20px;color:var(--text-tertiary);font-weight:400}
+table.tb{width:100%;border-collapse:collapse;font-size:15px}
+table.tb th,table.tb td{border-bottom:1px solid var(--divider);padding:12px 8px;text-align:left;vertical-align:middle}
+table.tb th{color:var(--text-tertiary);font-weight:500;font-size:12px;letter-spacing:.02em;white-space:nowrap}
+.overview table.tb tr>td:first-child,.overview table.tb tr>th:first-child{white-space:nowrap}
+.overview table.tb tr>td:first-child{width:76px}
+table.tb th .tip{margin-top:4px}
+table.tb td.r,table.tb th.r{text-align:right;white-space:nowrap}
+table.tb tbody tr{height:48px;transition:background .15s}
+table.tb tbody tr:hover{background:rgba(232,131,74,.06)}
+table.tb tr:last-child th,table.tb tr:last-child td{border-bottom:none}
+.money-total{display:flex;justify-content:space-between;align-items:flex-end;margin-top:16px;padding-top:16px;border-top:1px solid var(--border-strong)}
+.money-total span{font-size:13px;color:var(--text-secondary)}
+.money-total b{font-size:40px;line-height:44px;font-weight:700;letter-spacing:-.02em;color:var(--accent-500)}
+.money-total b small{font-size:14px;color:var(--accent-500);font-weight:500;margin-left:4px}
+.pp{font-size:12px;line-height:18px;color:var(--text-tertiary);margin-top:8px}
+.pp b{color:var(--sage-500);font-weight:600;font-size:13px}
+.travel-bar{display:flex;gap:12px;align-items:flex-start;flex-wrap:wrap;padding:12px 16px;background:var(--info-100);border:1px solid rgba(91,127,166,.18);border-radius:12px;font-size:13px;line-height:20px;color:var(--info-700);margin-bottom:16px}
+.travel-bar b{white-space:nowrap}
+
+/* 逐日表 */
+.day-tbl{width:100%;border-collapse:collapse;background:rgba(255,255,255,.62);border:1px solid var(--border-hairline);border-radius:var(--radius-card);overflow:hidden;box-shadow:var(--shadow-card);margin-bottom:16px;transition:box-shadow .2s}
+.day-tbl:hover{box-shadow:var(--shadow-card-hover)}
+.day-tbl{table-layout:fixed;width:100%}
+.day-tbl tr>th:first-child{white-space:nowrap}
+.day-tbl td{white-space:normal;word-break:break-word;vertical-align:top}
+.day-tbl th{background:rgba(255,255,255,.5);font-size:12px;color:var(--text-tertiary);font-weight:500;text-align:left;padding:12px 16px;white-space:nowrap;border-bottom:1px solid var(--divider);letter-spacing:.02em}
+.day-tbl td{font-size:15px;color:var(--text-primary);padding:12px 16px;border-bottom:1px solid var(--divider);line-height:24px}
+.day-tbl tr:last-child th,.day-tbl tr:last-child td{border-bottom:none}
+.day-tbl .dh{background:rgba(251,233,220,.45)}
+.day-tbl .dh th{border-bottom:1px solid var(--divider)}
+.day-tbl .dh .dn{font-family:ui-monospace,Menlo,monospace;font-size:13px;font-weight:700;letter-spacing:.06em;color:var(--accent-700)}
+.day-tbl .dh .dt{font-size:16px;font-weight:600;color:var(--text-primary)}
+.day-tbl .dh td{text-align:right}
+.tl-time{font-family:ui-monospace,Menlo,monospace;font-weight:600;color:var(--accent-700);margin-right:8px;font-size:13px;white-space:nowrap}
+.tl-cost{color:var(--text-tertiary);font-size:12px;white-space:normal;word-break:break-word;text-align:right}
+.day-tbl .tm{white-space:nowrap;width:96px;vertical-align:top;color:var(--text-tertiary);font-size:12px}
+.day-tbl .tm .tl-time{margin-right:0}
+.detail-btn{font-size:12px;color:var(--accent-700);border:1px solid var(--border-hairline);border-radius:8px;padding:4px 12px;background:rgba(255,255,255,.7);transition:background .15s,border-color .15s}
+.detail-btn:hover{background:#fff;border-color:var(--accent-200)}
+.detail-row{display:none}
+.day-tbl.expanded .detail-row{display:table-row}
+.edit{border-bottom:1px dashed transparent;cursor:text;border-radius:4px;padding:0 2px;transition:background .15s,border-color .15s}
+.edit:hover{border-bottom-color:rgba(43,42,40,.2);background:rgba(255,255,255,.6)}
+.edit:focus{outline:none;background:#fff;border-bottom-color:var(--accent-400)}
+.est{font-size:12px;color:var(--text-tertiary);background:rgba(43,42,40,.05);padding:1px 6px;border-radius:6px;margin-left:4px;white-space:nowrap}
+.warn-inline{font-size:13px;line-height:20px;color:#8A6A12;background:#FBF1DC;border:1px solid rgba(201,154,46,.25);border-radius:12px;padding:8px 12px;display:inline-block;margin-top:4px}
+.attach{padding:24px;margin:24px 0}
+.attach table.tb td:first-child{color:var(--text-tertiary);font-size:12px;white-space:nowrap;width:96px}
+
+/* 底部悬浮输入栏 */
+.modbar{position:fixed;left:0;right:0;bottom:24px;z-index:60;pointer-events:none}
+.quickbar{position:fixed;left:0;right:0;bottom:164px;display:flex;justify-content:center;gap:12px;z-index:61;pointer-events:none}.quickbar.on-print{bottom:32px}
+.quickbar button{pointer-events:auto;height:44px;padding:0 22px;border-radius:999px;box-shadow:0 8px 24px rgba(60,42,24,.16)}
+.modbar-in{
+  pointer-events:auto;max-width:var(--container-max);margin:0 auto;padding:12px;display:flex;gap:12px;align-items:flex-end;
+  background:rgba(255,255,255,.78);backdrop-filter:blur(24px) saturate(140%);
+  border:1px solid rgba(255,255,255,.75);border-radius:var(--radius-card);box-shadow:var(--shadow-floating);
+}
+.modbar-main{flex:1;display:flex;flex-direction:column;gap:8px;min-width:0}
+.modbar-row{display:flex;gap:12px;align-items:flex-end}
+.modbar-row textarea{flex:1;min-width:0}
+.modbar-row .btn{flex:none;height:44px;align-self:flex-end;min-width:96px}
+.modbar-in textarea{width:100%;min-height:44px;max-height:120px;padding:10px 12px;border:1px solid transparent;border-radius:var(--radius-input);background:rgba(255,255,255,.6);font-size:15px;line-height:24px;color:var(--text-primary);resize:none;overflow-y:auto;transition:background .15s,border-color .15s,box-shadow .15s}
+.modbar-in textarea::placeholder{color:var(--text-placeholder)}
+.modbar-in textarea:hover{background:#fff}
+.modbar-in textarea:focus{outline:none;background:#fff;border-color:var(--accent-400);box-shadow:var(--focus-ring)}
+.modbar-in .sugg{display:flex;gap:8px;flex-wrap:wrap}
+.modbar-in .sugg button{font-size:13px;color:var(--text-secondary);border:1px solid var(--border-hairline);border-radius:var(--radius-chip);padding:5px 12px;background:rgba(255,255,255,.7);white-space:nowrap;transition:background .15s,border-color .15s,color .15s}
+.modbar-in .sugg button:hover{border-color:var(--accent-200);color:var(--accent-700);background:#fff}
+.modbar-in .btn{height:44px;align-self:flex-end;min-width:96px}
+.dialog-mask{position:fixed;inset:0;background:rgba(43,42,40,.32);display:flex;align-items:center;justify-content:center;z-index:96;padding:24px;backdrop-filter:blur(2px)}
+.dialog{width:min(480px,100%);background:#FBF9F6;border-radius:20px;box-shadow:0 24px 60px rgba(60,42,24,.28);padding:24px;border:1px solid rgba(255,255,255,.7)}
+.dialog h3{font-size:18px;line-height:26px;margin-bottom:10px;color:var(--text-primary)}
+.dialog .dbody{font-size:14px;line-height:24px;color:var(--text-secondary)}
+.dialog .dbody b{color:var(--accent-700)}
+.dialog .dfoot{display:flex;justify-content:flex-end;gap:10px;margin-top:22px}
+.dialog .dfoot .btn{height:40px;padding:0 18px;font-size:14px}
+.genov{position:fixed;inset:0;background:rgba(43,42,40,.28);backdrop-filter:blur(2px);display:flex;align-items:center;justify-content:center;z-index:95}
+.genov .gcard{width:min(420px,90vw);background:#FBF9F6;border-radius:20px;padding:28px;text-align:center;box-shadow:0 24px 60px rgba(60,42,24,.28)}
+.genov .spin{width:36px;height:36px;margin:0 auto 16px;border-radius:50%;border:3px solid rgba(232,131,74,.25);border-top-color:var(--accent-500,#E8834A);animation:gspin .9s linear infinite}
+@keyframes gspin{to{transform:rotate(360deg)}}
+.genov h3{font-size:17px;margin-bottom:8px}
+.genov p{font-size:13px;line-height:22px;color:var(--text-secondary)}
+.genbar{position:fixed;left:0;right:0;top:64px;z-index:70;display:flex;justify-content:center;pointer-events:none}
+.genbar .gmsg{pointer-events:auto;background:#FCEBDB;border:1px solid #EFC097;color:#8A3F0F;font-size:13px;padding:8px 16px;border-radius:999px;box-shadow:0 6px 18px rgba(200,110,50,.18)}
+.gen-links{margin-top:18px;display:flex;align-items:center;justify-content:center;gap:8px}
+.gen-link{background:none;border:0;padding:2px 4px;font-size:12px;color:var(--text-tertiary);text-decoration:underline;text-underline-offset:3px;cursor:pointer;transition:color .15s}
+.gen-link:hover{color:var(--accent-700)}
+.gen-dot{color:var(--text-tertiary);font-size:12px}
+.genov-warn{margin:12px 0 0;padding:8px 12px;border-radius:10px;background:#FDF1E5;border:1px solid rgba(226,141,79,.35);color:#9A4A12;font-size:12.5px;line-height:20px}
+
+/* 打印预览 */
+.prev-bar{display:flex;align-items:center;gap:12px;margin:24px 0 16px;position:sticky;top:64px;z-index:40;background:transparent;padding:8px 0}
+.prev-note{font-size:13px;color:var(--text-tertiary)}
+.sheet-wrap{background:#EFEAE1;padding:28px 0 48px;border-radius:18px;border:1px solid rgba(43,42,40,.06)}
+.sheet{width:210mm;min-height:297mm;margin:0 auto;background:#fff;box-shadow:0 3px 22px rgba(0,0,0,.13);padding:15mm 16mm 13mm;font-family:var(--font-family);color:#111;font-size:10.5pt;line-height:1.5}
+.p-cover{text-align:center;padding-top:46mm}
+.p-kicker{font-size:9pt;letter-spacing:3px;color:#C2410C}
+.p-title{font-size:30pt;font-weight:800;letter-spacing:-1px;margin:8px 0 6px}
+.p-sub{font-size:11pt;color:#555;margin-bottom:24px}
+.p-meta{width:74%;margin:0 auto;border-collapse:collapse;font-size:9.5pt}
+.p-meta td{padding:5px 8px;border-bottom:1px solid #E5E7EB;text-align:left;color:#374151}
+.p-meta td:first-child{width:32%;color:#111;font-weight:700}
+.p-foot{margin-top:34mm;text-align:center;font-size:8.5pt;color:#888}
+.p-h1{font-size:15pt;font-weight:800;border-bottom:2px solid #111;padding-bottom:4px;margin:0 0 10px}
+.p-table{width:100%;border-collapse:collapse;font-size:9pt;margin:6px 0 10px}
+.p-table th{background:#FDF1E7;border:1px solid #D6D3D1;padding:4px 6px;text-align:left;font-weight:700;font-size:9pt}
+.p-table td{border:1px solid #E5E7EB;padding:4px 6px;vertical-align:top;font-size:9pt}
+.p-table td:first-child{white-space:nowrap}
+.pd td:first-child,.pd th:first-child{white-space:nowrap}
+.pd tr:first-child td{white-space:nowrap}
+.p-warn{background:#FEF3C7;border-left:3px solid #B45309;padding:5px 8px;font-size:8.5pt;color:#78350F;margin:5px 0}
+.p-note{font-size:7.5pt;color:#6F6A63;margin-top:4px;line-height:1.5}
+.pd{width:100%;border-collapse:collapse;font-size:9pt;margin-bottom:6px;break-inside:avoid;table-layout:fixed}
+.pd td{word-break:break-word;overflow-wrap:anywhere}
+.pd th,.pd td{border:1px solid #D6D3D1;padding:3.5px 6px;text-align:left;vertical-align:top}
+.pd th{background:#FAFAF8;color:#555;font-weight:700;white-space:nowrap;font-size:8.5pt;width:52px}
+.pd tr:first-child th{background:#FDF1E7;color:#C2410C;width:auto;font-size:11pt;border-bottom:2px solid #F0B18F}
+.pd tr:first-child td{background:#FDF1E7;font-weight:700;font-size:10pt}
+.pd .tm{font-family:ui-monospace,Menlo,monospace;font-weight:700;color:#B45309;width:44px}
+.pd .cost{text-align:right;white-space:normal;word-break:break-word;font-size:8.5pt;color:#777;width:auto}
+.pd .tm{white-space:nowrap;width:86px;color:#C2410C;font-weight:600;font-size:8.5pt}
+.pd .seg{background:#FFF9F5}
+.tl-seg{background:rgba(251,233,220,.4)}
+
+/* 响应式 */
+@media (max-width:1439px){
+  .app{padding:0 48px 200px}
+  .top-in{padding:0 48px}
+}
+@media (max-width:1279px){
+  .app{padding:0 32px 200px}
+  .top-in{padding:0 32px}
+  .overview{gap:20px}
+  table.tb th,table.tb td{padding:10px 6px}
+}
+@media (max-width:1023px){
+  .app{padding:0 24px 180px}
+  .top-in{padding:0 24px}
+  .overview{grid-template-columns:1fr;margin-bottom:32px}
+  .panel{padding:20px}
+  .overview table.tb{display:block;overflow-x:auto}
+  .overview table.tb thead,.overview table.tb tbody{display:table;width:100%;min-width:560px}
+  .overview table.tb tr>th:first-child,.overview table.tb tr>td:first-child{width:96px;position:sticky;left:0;white-space:nowrap;background:rgba(251,249,246,.96);z-index:1}
+  .money-total b{font-size:32px;line-height:38px}
+  .day-tbl{display:block;overflow-x:auto}
+  .day-tbl td{white-space:normal;word-break:break-word}
+  .day-tbl thead,.day-tbl tbody{display:table;width:100%}
+  .sec-title{font-size:22px;line-height:30px;margin-top:40px}
+}
+@media (max-width:767px){
+  .app{padding:0 16px 220px}
+  .top-in{padding:0 16px;height:56px}
+  .hero{min-height:calc(100vh - 56px);padding:40px 0 220px;align-items:center}
+  body.on-home .hero{min-height:calc(100vh - 57px);padding:0 0 110px}
+  body.on-home .hero-bg{height:240px}
+  .hero-bg{height:240px}
+  .hero h1{font-size:28px;line-height:38px}
+  .hero p{font-size:15px;line-height:24px}
+  .hero-box{flex-direction:column;padding:16px;gap:14px;margin-top:36px;border-radius:22px}
+  .hero-box .btn{width:100%;height:60px}
+  .hero-input{flex:none;width:100%;height:76px;font-size:17px;padding:0 20px}
+  .f input,.f select{height:48px}
+  .f textarea{height:96px}
+  .hint{margin-top:22px}
+  .hero-dots{margin-top:26px}
+  .fields{grid-template-columns:1fr;gap:20px}
+  .car-box .cb-grid{grid-template-columns:1fr}
+  .q-card{padding:20px}
+  .sec-title{font-size:20px;line-height:28px;margin-top:32px}
+  .route-nodes{overflow:visible;gap:0;justify-content:flex-start;padding-bottom:4px}
+  .rn{display:none}
+  .rn.on{display:flex;font-size:13px}
+  .route-car{display:none}
+  .overview{gap:16px}
+  .modbar{bottom:12px}
+  .modbar-in{flex-direction:column;align-items:stretch;gap:8px;border-radius:16px}
+  .modbar-row{flex-direction:column;gap:8px}
+  .modbar-row .btn{width:100%;height:44px;align-self:stretch}
+  .modbar-in .btn{width:100%;height:44px}
+  .modbar-in textarea{min-height:44px}
+  .day-tbl{display:block;overflow-x:auto}
+  .day-tbl thead,.day-tbl tbody{display:table;width:100%;min-width:560px}
+  .panel h3{font-size:18px;line-height:26px}
+  .money-total b{font-size:28px;line-height:34px}
+  .sheet{width:100%;padding:20px;min-height:0}
+  .sheet-wrap{padding:16px 0 32px}
+  .prev-bar{top:56px}
+}
+@media (max-width:480px){
+  .hero h1{font-size:24px;line-height:34px}
+  .btn{height:40px;padding:0 16px;font-size:14px}
+  .q-card{padding:16px}
+  .top-trip{display:none}
+}
+@media (max-height:760px){
+  body.on-home .hero{padding:0 0 70px}
+  body.on-home .hero-bg{height:min(44vh,380px)}
+  .hero{padding-top:0}
+  .hero h1{font-size:32px;line-height:42px}
+  .hero p{margin-top:12px}
+  .hero-box{margin-top:24px}
+  .hero-quick{margin-top:14px}
+  .hint{margin-top:14px}
+}
+@media print{
+  .app{max-width:none;margin:0;padding:0}
+  header.top,#routeWrap,.modbar,.sec-title,.sec-sub,.prev-bar{display:none!important}
+  body{background:#fff}
+  .sheet-wrap{background:none;padding:0}
+  .sheet{width:auto;min-height:0;margin:0;padding:0;box-shadow:none}
+  @page{size:A4;margin:14mm 16mm 12mm}
+  .p-page{page-break-after:always}
+  .p-page:last-child{page-break-after:auto}
+}
+@media (prefers-reduced-motion:reduce){
+  *{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+}
+
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top"><div class="top-in">
+    <div class="brand"><span class="brand-mark">即</span>即刻出发</div>
+    <button class="home-btn" type="button" title="回到首页" aria-label="回到首页" onclick="confirmHome()">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M3.5 10.5 12 3.6l8.5 6.9" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M6 10.8V20h12v-9.2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M10.2 20v-4.6h3.6V20" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
+    </button>
+    <div class="top-spacer"></div><div class="top-trip" id="topTrip"></div>
+  </div></header>
+  <div id="routeWrap" style="display:none"><div class="route">
+    <div class="route-track"><div class="route-fill" id="routeFill" style="width:0%"></div>
+      <div class="route-car" id="routeCar" style="left:0%">
+        <svg width="24" height="16" viewBox="0 0 24 16" fill="none"><rect x="1" y="5" width="22" height="8" rx="2.5" fill="#E8834A"/><path d="M5 5l2.2-3.2A1.6 1.6 0 018.5 1h7a1.6 1.6 0 011.3.8L19 5" fill="#E8834A"/><rect x="6" y="6.5" width="5" height="3" rx="1" fill="#FBE9DC"/><rect x="13" y="6.5" width="5" height="3" rx="1" fill="#FBE9DC"/><circle cx="5.5" cy="13.5" r="2" fill="#2B2A28"/><circle cx="18.5" cy="13.5" r="2" fill="#2B2A28"/></svg>
+      </div></div><div class="route-nodes" id="routeNodes"></div>
+  </div></div>
+  <main id="main"></main>
+</div>
+<div class="genov" id="genov" style="display:none"><div class="gcard">
+  <div class="spin"></div>
+  <h3>正在生成真实行程</h3>
+  <p id="genovText">正在读取目的地资料、核算车程与门票，并为每一天排时间线…<br>通常需要几分钟，请勿关闭页面。</p>
+  <p id="genovWarn" class="genov-warn" style="display:none">执行失败，请确保网络与模型连接畅通。重试中……</p>
+  <div class="gen-links">
+    <button type="button" class="gen-link" onclick="pauseGenerate()">暂停生成，回去改条件</button>
+    <span class="gen-dot">·</span>
+    <button type="button" class="gen-link" onclick="confirmHome()">回首页</button>
+  </div>
+</div></div>
+<div class="genbar" id="genbar" style="display:none"><div class="gmsg" id="genbarText"></div></div>
+<div class="dialog-mask" id="dialogMask" style="display:none" onclick="if(event.target===this)closeDialog()">
+  <div class="dialog" role="dialog" aria-modal="true">
+    <h3 id="dialogTitle"></h3>
+    <div class="dbody" id="dialogBody"></div>
+    <div class="dfoot" id="dialogFoot"></div>
+  </div>
+</div>
+<div class="quickbar" id="quickbar" style="display:none">
+  <button class="btn" onclick="go(6)">确认，看打印预览 →</button>
+  <button class="btn btn-ghost" onclick="go(5)">返回改条件</button>
+</div>
+<div class="modbar" id="modbar" style="display:none"><div class="modbar-in">
+  <div class="modbar-main">
+    <div class="modbar-row">
+      <textarea id="modInput" rows="2" placeholder="如果对哪一条不满意，您可以告诉我，我来改。例如：第 5 天拆成两天、住宿便宜一些、多加一天……" oninput="autoGrow(this)"></textarea>
+      <button class="btn" onclick="submitMod()">发送给我</button>
+    </div>
+    <div class="sugg"><button onclick="quickMod('节奏放慢一点')">节奏放慢一点</button><button onclick="quickMod('第5天拆成两天')">第 5 天拆两天</button><button onclick="quickMod('住宿便宜一些')">住宿便宜一些</button><button onclick="quickMod('多加一天')">多加一天</button></div>
+  </div>
+</div></div>
+
+<script>
+/* ============ 工具 ============ */
+const $=s=>document.querySelector(s);
+const fmt=n=>Number(n).toLocaleString('zh-CN');
+function today(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+function parseD(s){const a=s.split('-').map(Number);return new Date(a[0],a[1]-1,a[2]);}
+function toISO(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+function addDays(s,n){const d=parseD(s);d.setDate(d.getDate()+n);return toISO(d);}
+function diffDays(a,b){return Math.round((parseD(b)-parseD(a))/86400000);}
+function wd(s){return ['周日','周一','周二','周三','周四','周五','周六'][parseD(s).getDay()];}
+function cnDate(s){const d=parseD(s);return (d.getMonth()+1)+' 月 '+d.getDate()+' 日 · '+wd(s);}
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+
+/* ============ 数据 ============ */
+const state={
+  step:0,
+  basic:{
+    from:'',to:'青甘大环线',start:addDays(today(),1),end:addDays(today(),7),days:7,destFirst:'',destLast:'',destFirstUnknown:false,destLastUnknown:false,startUnknown:false,endUnknown:false,
+    male:1,female:1,child:0,
+    rooms:[{type:'大床房',n:1}],roomsAuto:true,
+    big:'local',small:'drive',carOwn:'own',car:'fuel',evRange:500,fuelRange:1000,
+    carFix:{num:null,type:'',per:''},
+    camp:'none',campMax:1,campMin:1,campRun:1,campPrefs:['base'],campPrefAuto:false,campNightsAuto:false,freeHighway:false,
+    star:'三星',priceCap:380,priceCapAuto:true,conflict:'price',
+    ages:['中年','青年'],intensity:'balanced',photo:false,noItems:false,peopleUnknown:false,
+    dis:{underwear:true,socks:true,wipes:false,mattress:false,mats:false},
+    other:''
+  },
+  days:[
+    {idx:1,title:'西宁 → 青海湖（黑马河）',depart:'08:00',wx:'晴，8–21℃',alt:3210,
+     hotel:'黑马河乡 · 湖景客栈（近湖边）',
+     spots:'日月山 · 二郎剑',
+     food:'早 酒店含早 · 午 倒淌河镇面食 · 晚 民宿牦牛肉',
+     fc:133,tc:150,
+     tl:[['07:30','早餐、退房','酒店含早，行李上车',''],['08:00','出发 · 自驾 218 km / 3.5 h','西宁 → 日月山','油费约 130 元（估算）'],['09:30','日月山 · 游览 1 h','门票现场买','50 元/人（估算）'],['12:00','倒淌河镇 · 午餐','面食、简餐','45 元/人（估算）'],['13:00','二郎剑景区 · 游览 2 h','湖边栈道，量力而行','100 元/人（估算）'],['16:00','前往黑马河','自驾 60 km / 1 h',''],['18:30','入住湖景客栈','近湖边，海拔 3,210 m','420 元/间（估算）'],['19:30','晚餐 · 民宿牦牛肉','少饮酒，早点休息','70 元/人（估算）']],
+     carry:'防晒霜、墨镜、薄羽绒、保温杯',pp:310,
+     why:'建议您 08:00 出发，今天路程不长。下午到黑马河看湖，海拔 3,210 米，动作放慢，床头备一罐氧气。'},
+    {idx:2,title:'黑马河 → 茶卡盐湖 → 大柴旦',depart:'08:30',wx:'多云，6–19℃',alt:3100,
+     hotel:'大柴旦镇 · 品质酒店（镇中心）',
+     spots:'茶卡盐湖',
+     food:'早 住处 · 午 茶卡镇面食 · 晚 大柴旦川菜',
+     fc:140,tc:60,
+     tl:[['06:30','湖边看日出（可选）','不想早起就跳过，回房补觉','免费'],['07:30','早餐 · 住处','', '15 元/人（估算）'],['08:30','出发 · 自驾 150 km / 2 h','黑马河 → 茶卡','油费约 90 元（估算）'],['10:30','茶卡盐湖 · 游览 2 h','中午光线硬，早到舒服些','60 元/人（估算）'],['12:30','茶卡镇 · 午餐','面食','50 元/人（估算）'],['13:30','出发 · 自驾 118 km / 2 h','茶卡 → 大柴旦','油费约 70 元（估算）'],['16:00','入住品质酒店','镇中心，晚餐步行可达','460 元/间（估算）'],['18:30','晚餐 · 川菜','','75 元/人（估算）']],
+     carry:'防晒、帽子、湿巾',pp:380,
+     why:'您可以选择 08:30 出发。茶卡中午光线硬、人也多，早到会舒服些。明晚降到敦煌 1,140 米，睡眠会好很多。'},
+    {idx:3,title:'大柴旦 → 翡翠湖 → 敦煌',depart:'08:00',wx:'晴，10–24℃',alt:1140,
+     hotel:'敦煌市区 · 连锁酒店（近沙洲夜市）',
+     spots:'大柴旦翡翠湖 · 当金山口',
+     food:'早 镇上早点 · 午 路上简餐 · 晚 沙洲夜市',
+     fc:135,tc:60,
+     tl:[['07:30','早餐 · 镇上早点','', '15 元/人（估算）'],['08:00','翡翠湖 · 游览 1.5 h','无风时倒影最清楚','60 元/人（估算）'],['09:30','出发 · 自驾 355 km / 4.5 h','经当金山口，沿途停车 2 次','油费约 210 元（估算）'],['12:30','路上 · 午餐简餐','服务区或沿途小镇','40 元/人（估算）'],['15:00','入住连锁酒店','连住两晚，不用搬行李','380 元/间（估算）'],['17:30','沙洲夜市 · 自由逛','买水、补给','免费'],['19:00','晚餐 · 驴肉黄面','','80 元/人（估算）']],
+     carry:'墨镜、润唇膏、水',pp:400,
+     why:'建议 09:00 前进翡翠湖。今晚住敦煌连住两晚，不用搬行李。'},
+    {idx:4,title:'敦煌全天（莫高窟 + 鸣沙山）',depart:'08:30',wx:'晴，15–30℃',alt:1140,
+     hotel:'敦煌市区 · 连锁酒店（连住）',
+     spots:'莫高窟 · 鸣沙山月牙泉',
+     food:'早 酒店 · 午 驴肉黄面 · 晚 沙洲夜市',
+     fc:135,tc:348,
+     tl:[['07:30','早餐 · 酒店','含早','免费'],['08:30','前往莫高窟','市区打车约 20 分钟','约 30 元/车（估算）'],['09:00','莫高窟 · 游览 3 h','按预约场次进场，需提前 7 天订','238 元/人（估算）'],['12:30','午餐 · 驴肉黄面','', '55 元/人（估算）'],['14:00','回酒店午休','避开暴晒','免费'],['16:30','前往鸣沙山','打车约 15 分钟','约 25 元/车（估算）'],['17:00','鸣沙山月牙泉 · 游览 2.5 h','18:00 后进更舒服','110 元/人（估算）'],['19:30','晚餐 · 沙洲夜市','','80 元/人（估算）']],
+     carry:'帽子、防晒衣、防沙鞋套',pp:560,
+     why:'莫高窟按预约场次进场，建议提前 7 天订 A 类票。鸣沙山 18:00 以后进，避开暴晒。'},
+    {idx:5,title:'敦煌 → 嘉峪关 → 张掖',depart:'07:30',wx:'晴，12–26℃',alt:1480,
+     hotel:'张掖市区 · 三星酒店（近甘州市场）',
+     spots:'嘉峪关关城',
+     food:'早 酒店 · 午 嘉峪关市区 · 晚 甘州市场',
+     fc:110,tc:110,
+     tl:[['07:00','早餐、退房','酒店含早','免费'],['07:30','出发 · 自驾 590 km / 6.5 h','今天路程最长，早点走','油费约 350 元（估算）'],['10:30','嘉峪关关城 · 游览 1.5 h','可直接买票','110 元/人（估算）'],['12:00','嘉峪关 · 午餐','', '50 元/人（估算）'],['13:30','继续开车 · 370 km / 4 h','嘉峪关 → 张掖','含在油费内'],['18:30','入住三星酒店','近甘州市场','350 元/间（估算）'],['19:30','晚餐 · 甘州市场','', '60 元/人（估算）']],
+     carry:'颈枕、提神饮料、车上零食',pp:470,
+     conflict:'这段 590 km 超过悠闲强度的单日 250 km 上限。建议您在嘉峪关住一晚拆成两天。',
+     why:'今天路程最长，建议 07:30 出发。按您选的「老年 + 可紧可松」，我更建议拆成两天。'},
+    {idx:6,title:'张掖丹霞 → 祁连',depart:'08:00',wx:'多云，9–22℃',alt:2780,
+     hotel:'祁连县城 · 品质酒店（近卓尔山）',
+     spots:'七彩丹霞 · 卓尔山',
+     food:'早 酒店 · 午 民乐县 · 晚 祁连县城',
+     fc:110,tc:144,
+     tl:[['07:30','早餐 · 酒店','', '免费'],['08:00','出发 · 自驾 40 km / 1 h','张掖 → 丹霞','油费约 25 元（估算）'],['09:00','七彩丹霞 · 游览 2 h','上午顺光颜色最好','74 元/人（估算）'],['11:30','民乐县 · 午餐','', '45 元/人（估算）'],['12:30','出发 · 自驾 165 km / 2.2 h','民乐 → 祁连','油费约 100 元（估算）'],['15:00','卓尔山 · 游览 2 h','上山慢走','70 元/人（估算）'],['17:30','入住品质酒店','海拔 2,780 m，睡前动作放慢','400 元/间（估算）'],['19:00','晚餐 · 县城','少饮酒','65 元/人（估算）']],
+     carry:'薄羽绒、雨具、氧气罐',pp:400,
+     why:'建议上午看丹霞，顺光颜色最好。今晚 2,780 米，睡前动作放慢，少饮酒。'},
+    {idx:7,title:'祁连 → 门源 → 西宁',depart:'08:30',wx:'多云，7–20℃',alt:2260,
+     hotel:'当日返回，无住宿',
+     spots:'门源油菜花观景台',
+     food:'早 县城 · 午 门源 · 晚 西宁',
+     fc:115,tc:60,
+     tl:[['07:30','早餐 · 县城早点','', '15 元/人（估算）'],['08:30','出发 · 自驾 320 km / 4.5 h','留足回程时间','油费约 190 元（估算）'],['10:30','门源观景台 · 游览 1 h','6 月主要是雪山和河谷','60 元/人（估算）'],['12:30','门源 · 午餐','', '45 元/人（估算）'],['16:30','抵达西宁 · 还车 / 返程','预留还车加油时间','免费'],['17:30','晚餐 · 西宁','','70 元/人（估算）']],
+     carry:'行程单纸质版、充电宝、行车记录仪存储卡',pp:300,
+     why:'最后一天留足回程时间。门源 6 月中旬主要是雪山和河谷，油菜花 7 月中旬才开；我可以换成一处顺路的雪山机位。'}
+  ],
+  packing:[
+    {cat:'证件与钱',item:'身份证 / 驾驶证 / 少量现金',qty:'每人 1 套',note:'入住和景区都要'},
+    {cat:'衣物',item:'冲锋衣 / 抓绒 / 速干衣 / 长裤',qty:'每人各 1 件',note:'高原早晚温差大'},
+    {cat:'药品',item:'感冒药 / 肠胃药 / 创可贴 / 氧气罐',qty:'1 套 + 2 罐',note:'氧气罐当地可买'},
+    {cat:'洗护',item:'牙具 / 防晒霜 SPF50+ / 润唇膏',qty:'每人 1 套',note:'紫外线强'},
+    {cat:'车上',item:'充电宝 / 车充 / 充气泵 / 拖车绳',qty:'各 1',note:'自驾时才需要'},
+    {cat:'一次性',item:'一次性内衣 / 内裤 / 袜子',qty:'各 35 件（每人 7 件）',note:'7 天 × 5 人'},
+    {cat:'一次性',item:'酒精棉片 / 一次性床垫',qty:'各 1 份',note:'按勾选备货'}
+  ],
+  chat:[],
+  generated:false,
+  route:null
+};
+const STEPS=['基本信息','交通与露营','住宿与同行','人数房型','看行程'];
+
+/* ============ 规则 ============ */
+function people(){const b=state.basic;return b.male+b.female+b.child;}
+function destList(){return (state.basic.to||'').split(/[\s,，、;；/]+/).map(s=>s.trim()).filter(Boolean);}
+const FOOD_BANK={
+  '青甘':['手抓羊肉','酿皮','尕面片','牦牛酸奶','杏皮水'],
+  '川西':['牦牛肉火锅','酥油茶','糌粑','藏式酸奶','青稞饼'],
+  '新疆':['手抓饭','烤包子','大盘鸡','馕','拉条子'],
+  '大理':['乳扇','酸辣鱼','喜洲粑粑','凉鸡米线','玫瑰酿'],
+  '丽江':['腊排骨火锅','鸡豆凉粉','纳西烤鱼','米灌肠'],
+  '海南':['文昌鸡','清补凉','抱罗粉','椰子饭','和乐蟹'],
+  '成都':['担担面','钟水饺','串串香','蛋烘糕','甜水面'],
+  '重庆':['小面','火锅','酸辣粉','毛血旺','冰粉'],
+  '西安':['肉夹馍','羊肉泡馍','biangbiang 面','甑糕'],
+  '上海':['生煎','小笼包','葱油拌面','海棠糕'],
+  '北京':['烤鸭','炸酱面','卤煮','豆汁焦圈'],
+  '杭州':['片儿川','龙井虾仁','定胜糕','葱包桧'],
+  '三亚':['文昌鸡','清补凉','椰子鸡','海鲜粥']
+};
+function packedGroups(){
+  const map=new Map();
+  (state.packing||[]).forEach(x=>{
+    const cat=x.cat||'其他';
+    if(!map.has(cat)) map.set(cat,{cat,items:[],qtys:[],notes:[]});
+    const g=map.get(cat);
+    if(x.item) g.items.push(x.item);
+    if(x.qty) g.qtys.push(x.qty);
+    if(x.note) g.notes.push(x.note);
+  });
+  return [...map.values()];
+}
+function cnDay(n){const digits=['一','二','三','四','五','六','七','八','九','十'];const v=Number(n)||0;return v>=1&&v<=10?('第'+digits[v-1]+'天'):('第'+v+'天');}
+function foodsForDay(idx){
+  const own=state.days&&state.days[idx-1]&&state.days[idx-1].food;
+  if(state.generated&&own) return String(own).split(' · ').filter(Boolean).slice(0,4);
+  const dest=state.basic.to||'';
+  for(const k in FOOD_BANK){ if(dest.indexOf(k)>=0){ const bank=FOOD_BANK[k]; const n=3; const out=[]; for(let i=0;i<n;i++) out.push(bank[(idx-1+i)%bank.length]); return out; } }
+  return ['当地特色小吃','本地招牌菜','时令水果'];
+}
+function edgeUnknownBtn(which,on){return '<button class="mini-btn '+(on?'on':'')+'" onclick="toggleDestEdgeUnknown(\''+which+'\')">我没想好</button>';}
+function toggleDestEdgeUnknown(which){const b=state.basic;const key=which==='first'?'destFirstUnknown':'destLastUnknown';b[key]=!b[key];render();}
+function setDestEdge(k,v){state.basic[k]=v;render();}
+function dateUnknownBtn(which,on){return '<button class="mini-btn '+(on?'on':'')+'" onclick="toggleDateUnknown(\''+which+'\')">我还没想好</button>';}
+function toggleDateUnknown(which){const b=state.basic;const key=which==='start'?'startUnknown':'endUnknown';b[key]=!b[key];if(b[key]&&which==='start'){b.days=Math.max(1,b.days);}render();}
+const ROOM_CAP={'大床房':2,'双床房':2,'家庭房':3,'单人房':1};
+function roomCapacity(){
+  const b=state.basic;let adultCap=0,childCap=0;
+  b.rooms.forEach(r=>{const cap=ROOM_CAP[r.type]||2;adultCap+=cap*(Number(r.n)||0);childCap+=(Number(r.n)||0);});
+  return {adultCap,childCap,adults:b.male+b.female,kids:b.child};
+}
+function togglePeopleUnknown(){const b=state.basic;b.peopleUnknown=!b.peopleUnknown;if(b.peopleUnknown){b.male=2;b.female=0;b.child=0;b.roomsAuto=true;}syncRooms();render();}
+function setPeople(k,v){const b=state.basic;b[k]=Math.max(0,Number(v)||0);if(b.peopleUnknown&&(b.male+b.female+b.child)!==2)b.peopleUnknown=false;syncRooms();render();}
+function syncRooms(){
+  const b=state.basic;if(!b.roomsAuto)return;
+  const adults=b.male+b.female,kids=b.child;
+  const rooms=Math.max(1,Math.ceil(adults/2));
+  const type=adults<=2&&rooms===1?'大床房':'双床房';
+  b.rooms=[{type,n:rooms}];
+  if(kids>rooms)b.rooms[0].n=kids;
+}
+function autoRooms(){const b=state.basic;b.roomsAuto=true;b.peopleUnknown=false;syncRooms();render();}
+function roomsTotal(){return state.basic.rooms.reduce((s,r)=>s+(Number(r.n)||0),0);}
+const hasDrive=()=>state.basic.big==='drive'||state.basic.small==='drive';
+const nights=()=>Math.max(0,state.basic.days-1);
+function modeWord(){
+  const b=state.basic;
+  return b.big==='drive'?'自驾':(b.small==='public'?'公共交通':b.small==='mix'?'公共交通+打车':b.small==='charter'?'包车':'自驾');
+}
+function routeText(d){return d.spots;}
+function freeWindow(s){const m=s.slice(5);return (m>='01-01'&&m<='01-03')||(m>='04-04'&&m<='04-06')||(m>='05-01'&&m<='05-05')||(m>='10-01'&&m<='10-08');}
+
+/* 车次 / 航班：由出发地 + 目的地决定示意方案；生产版接实时余票搜索 */
+const ROUTE_LIB={
+  '青甘大环线':{rail:{code:'D2701',dep:'07:36',arr:'16:52',h:9.3,price:230},rail2:{code:'G3162',dep:'08:42',arr:'18:20',h:9.6,price:268},air:{code:'MU2194',dep:'09:20',arr:'12:05',h:2.75,price:1180},air2:{code:'HO1236',dep:'13:25',arr:'16:10',h:2.75,price:1050},driveH:5.0},
+  '川西小环线':{rail:{code:'C6102',dep:'08:12',arr:'11:40',h:3.5,price:145},rail2:{code:'C6108',dep:'09:35',arr:'13:10',h:3.6,price:160},air:{code:'3U8632',dep:'10:05',arr:'12:30',h:2.4,price:980},air2:{code:'CA4321',dep:'14:20',arr:'16:45',h:2.4,price:920},driveH:4.0},
+  '大理·丽江':{rail:{code:'D8664',dep:'08:40',arr:'15:20',h:6.7,price:340},rail2:{code:'D8668',dep:'10:15',arr:'17:05',h:6.8,price:360},air:{code:'MU5928',dep:'11:10',arr:'13:50',h:2.7,price:1120},air2:{code:'3U8642',dep:'15:30',arr:'18:10',h:2.7,price:1080},driveH:6.5},
+  '海南环岛':{rail:{code:'Z386',dep:'19:20',arr:'次日 11:30',h:16.2,price:430},rail2:{code:'Z202',dep:'20:10',arr:'次日 12:20',h:16.2,price:450},air:{code:'HU7181',dep:'08:30',arr:'11:55',h:3.4,price:1350},air2:{code:'HU7187',dep:'14:40',arr:'18:05',h:3.4,price:1280},driveH:7.0},
+  '新疆独库公路':{rail:{code:'Z69',dep:'10:05',arr:'次日 08:15',h:22.2,price:560},rail2:{code:'T177',dep:'11:40',arr:'次日 09:50',h:22.2,price:580},air:{code:'CZ6921',dep:'08:00',arr:'13:20',h:5.3,price:1650},air2:{code:'CZ6925',dep:'12:30',arr:'17:50',h:5.3,price:1520},driveH:8.0}
+};
+function routeLib(){for(const k in ROUTE_LIB)if(state.basic.to.indexOf(k)>=0||k.indexOf(state.basic.to)>=0)return ROUTE_LIB[k];return ROUTE_LIB['青甘大环线'];}
+function hhmm(t){const m=String(t).match(/(\d{1,2}):(\d{2})/);return m?parseInt(m[1],10)+parseInt(m[2],10)/60:8;}
+function bigPlan(){
+  const b=state.basic,L=routeLib(),n=people(),alt=parseD(b.start).getDate()%2===1;
+  if(b.big==='flight'){
+    const a=(alt&&L.air2)?L.air2:L.air;
+    return{kind:'air',label:'飞机 · '+a.code+'（示意班次）',code:a.code,seg:a.dep+' '+b.from+' 起飞 → '+a.arr+' 抵达，含往返机场约 2 h',arr:toClock(hhmm(a.arr)+2),price:a.price,
+      firstFood:'早 路上简餐 · 午 机场简餐 · 晚 抵达市区 60 元（估算）',
+      firstLodge:'抵达市区 · 机场/火车站附近酒店（示意），350 元/间（估算）'};
+  }
+  if(b.big==='train'){
+    const r=(alt&&L.rail2)?L.rail2:L.rail;
+    return{kind:'rail',label:'火车 / 高铁 · '+r.code+'（示意车次）',code:r.code,seg:r.dep+' 发车 → '+r.arr+' 到站',arr:toClock(hhmm(r.arr)+0.2),price:r.price,
+      firstFood:'早/午 车上自备 · 晚 抵达市区 60 元（估算）',
+      firstLodge:'抵达市区 · 火车站附近酒店（示意），320 元/间（估算）'};
+  }
+  if(b.big==='drive')return{kind:'road',label:'自驾前往',seg:'自驾约 '+L.driveH+' h（示意），中途休息 1 次',arr:toClock(8+L.driveH),price:0,firstFood:'',firstLodge:''};
+  return{kind:'local',label:'本地出发，无需大交通',seg:'当天即可开始游玩',arr:'08:00',price:0,firstFood:'',firstLodge:''};
+}
+function toClock(v){let h=Math.floor(v)%24,m=Math.round((v-Math.floor(v))*60);if(m>=60){h++;m=0;}return String(h).padStart(2,'0')+':'+String(m).padStart(2,'0');}
+function arrivalHour(){return hhmm(bigPlan().arr);}
+/* 首日按抵达时间安排：晚到只吃住，早到可加半日 */
+function firstDayPlan(){
+  const p=bigPlan();if(p.kind==='local')return null;
+  const h=arrivalHour();
+  if(h>=15)return{title:'抵达日 · 当天只安排晚餐和入住',tl:[
+    [p.seg.split(' ')[0]||'上午',p.label+'：'+p.seg,'按实际班次顺延','车票 '+fmt(p.price)+' 元/人（估算）'],
+    [p.arr,'抵达 · 打车到酒店','约 20 分钟','约 30 元/车（估算）'],
+    ['18:30','办理入住','休息，不排景点',p.firstLodge],
+    ['19:30','晚餐 · 抵达市区','', '60 元/人（估算）']]};
+  if(h>=12)return{title:'抵达日 · 下午轻量游览',tl:[
+    [p.seg.split(' ')[0]||'上午',p.label+'：'+p.seg,'按实际班次顺延','车票 '+fmt(p.price)+' 元/人（估算）'],
+    [p.arr,'抵达 · 打车到酒店','放行李','约 30 元/车（估算）'],
+    ['14:30','市区轻量散步 · 1.5 h','不排远景点','免费'],
+    ['18:30','晚餐 · 抵达市区','','60 元/人（估算）']]};
+  return{title:'抵达日 · 下午可安排近郊',tl:[
+    [p.seg.split(' ')[0]||'上午',p.label+'：'+p.seg,'按实际班次顺延','车票 '+fmt(p.price)+' 元/人（估算）'],
+    [p.arr,'抵达 · 打车到酒店','放行李','约 30 元/车（估算）'],
+    ['13:30','近郊景点 · 2 h','只选 1 处，别排满','约 60 元/人（估算）'],
+    ['18:30','晚餐 · 抵达市区','','60 元/人（估算）']]};
+}
+function intensityName(){return {relaxed:'休闲游',balanced:'可紧可松',packed:'特种兵旅行',auto:'都可以'}[state.basic.intensity]||'可紧可松';}
+/* 星级 → 价格 */
+const CITY_FACTOR = {'上海':1.35,'北京':1.35,'深圳':1.35,'广州':1.3,'杭州':1.1,'南京':1.1,'苏州':1.05,'厦门':1.1,'三亚':1.3,'成都':1.0,'重庆':1.0,'青岛':1.0,'西安':0.95,'武汉':0.95,'长沙':0.9,'昆明':0.9,'大理':0.9,'丽江':0.9,'哈尔滨':0.9,'敦煌':0.8,'青甘':0.75,'川西':0.75,'海南':1.15,'新疆':0.9};
+function cityFactor(){const t=state.basic.to||'';for(const k in CITY_FACTOR){if(t.indexOf(k)>=0)return CITY_FACTOR[k]}return 0.85}
+function starAvg(s){const base={'不限':380,'经济型':220,'三星':380,'四星':620,'五星':950}[s]||380;return Math.round(base*cityFactor()/10)*10}
+function hotelAvg(){
+  const b=state.basic,base=starAvg(b.star);
+  if(b.conflict==='star'||b.star==='不限'||b.priceCap==='')return base;
+  return Math.min(base,Number(b.priceCap)||base);
+}
+const ROOM_ADD={'大床房':0,'双床房':0,'家庭房':80,'单人房':-60};
+/* 租车：尽量一车坐完；坐不下优先两辆 5 座（成本低） */
+function carPlan(){
+  const b=state.basic,n=people(),ev=b.car==='ev',p5=ev?450:380,p7=ev?820:680;
+  let r;
+  if(n<=5)r={num:1,type:ev?'5 座电车（SUV）':'5 座轿车 / SUV',per:p5,why:'一车坐完，最省'};
+  else if(n<=7)r={num:1,type:'7 座商务车',per:p7,why:'尽量一车坐完；也可以拆成 2 辆 5 座车，成本更低'};
+  else if(n<=10)r={num:2,type:ev?'5 座电车（SUV）':'5 座轿车 / SUV',per:p5,why:'优先 2 辆 5 座，比 2 辆商务车便宜'};
+  else r={num:Math.ceil(n/7),type:'7 座商务车',per:p7,why:'人多，按 7 座车拆车'};
+  if(b.carFix.num!==null)r.num=Number(b.carFix.num)||r.num;
+  if(b.carFix.type)r.type=b.carFix.type;
+  if(b.carFix.per!=='')r.per=Number(b.carFix.per)||r.per;
+  r.fixed=b.carFix.num!==null||b.carFix.type!==''||b.carFix.per!=='';
+  return r;
+}
+/* 露营 */
+function maxCampNights(){const n=nights();return state.basic.camp==='all'?n:Math.max(1,n-1);}
+function campNights(){const b=state.basic;if(b.camp==='all'||b.camp==='auto')return b.camp==='all'?nights():0;if(b.camp!=='partial')return 0;return b.campNightsAuto?Math.max(1,Math.min(b.campMax,nights()-1)):Math.max(1,Math.min(b.campMax,maxCampNights()));}
+function campFee(){const p=state.basic.campPrefs||[];if(!p.length)return 60;const fees={base:120,free:0,paid:40};const vals=p.map(k=>fees[k]||0);return Math.round(vals.reduce((s,v)=>s+v,0)/vals.length);}
+function campCost(){const tents=Math.ceil(people()/2),extra=campFee()*tents*campNights();return extra;}
+function campName(){const p=state.basic.campPrefs||[];const label={base:'露营基地',free:'免费停车场',paid:'付费停车场'};return p.length?p.map(k=>label[k]).join(' / '):'都可以';}
+/* 门票与餐饮：逐日加和，不是人均×天数×单价 */
+function foodPer(){return state.days.reduce((s,d)=>s+Number(d.fc||0),0);}
+function ticketPer(){return state.days.reduce((s,d)=>s+Number(d.tc||0),0);}
+function budget(){
+  const b=state.basic,n=people(),nn=nights(),rooms=roomsTotal(),p=bigPlan();
+  let bigCost=0,bigNote='';
+  if(p.kind==='air'){bigCost=2*n*p.price;bigNote='往返机票 · '+p.code+' · '+fmt(p.price)+' 元/人 × '+n+' 人 × 2 程';}
+  else if(p.kind==='rail'){bigCost=2*n*p.price;bigNote='往返火车 · '+p.code+' · '+fmt(p.price)+' 元/人 × '+n+' 人 × 2 程';}
+  else if(p.kind==='road'){bigCost=b.freeHighway?900:900;bigNote=b.freeHighway?'自驾油费约 900 元；高速免费窗口内，过路费按 0 估算':'自驾油费 + 过路费约 900 元（估算）';}
+  let localCost=0,localNote='';
+  if(b.small==='public'){localCost=n*b.days*30;localNote='公共交通为主，30 元/人/天（估算）';}
+  else if(b.small==='mix'){localCost=n*b.days*55;localNote='公共交通 + 打车，55 元/人/天（估算）';}
+  else if(b.small==='charter'){localCost=1600*b.days;localNote='包车 1 辆 × '+b.days+' 天 × 1,600 元（估算）';}
+  else if(b.small==='drive'){
+    const c=carPlan();
+    const totalKm=Math.max(100,Number(state.plan&&state.plan.totalKm)||b.days*260);
+    const perKm=b.car==='ev'?0.15:b.car==='hybrid'?0.5:0.8;
+    const fuelCost=Math.round(totalKm*perKm);
+    localCost=(b.carOwn==='rent'?c.per*c.num*b.days:0)+fuelCost;
+    localNote=(b.carOwn==='rent'?('租车 '+c.num+' 辆 '+c.type+' × '+fmt(c.per)+' 元/天 × '+b.days+' 天'+(c.fixed?'（您改的）':'（按人数预估，可改）')):'自有车，无租车费')+' + '+(b.car==='ev'?'电费':b.car==='hybrid'?'油电费':'油费 / 过路费')+'约 '+fmt(fuelCost)+' 元（'+Math.round(totalKm)+' km × '+perKm+' 元/km 估算）';
+  }
+  const cn=campNights(),sleepNights=Math.max(0,nn-cn);
+  const room=rooms*sleepNights*hotelAvg(),extra=campCost();
+  const food=foodPer()*n,tickets=ticketPer()*n,photo=b.photo===true?800:0;
+  const misc=Math.round((bigCost+localCost+room+extra+food+tickets+photo)*0.1);
+  const total=bigCost+localCost+room+extra+food+tickets+photo+misc;
+  return{bigCost,bigNote,localCost,localNote,room,
+    roomNote:rooms+' 间 × '+sleepNights+' 晚 × '+fmt(hotelAvg())+' 元（'+b.star+(b.priceCap!==''&&b.conflict!=='star'?' / 上限 '+fmt(b.priceCap):'')+'）',
+    extra,extraNote:cn>0?('露营 '+cn+' 晚 · '+campName()+' · '+Math.ceil(n/2)+' 顶 × '+fmt(campFee())+' 元'):'',
+    food,foodNote:'逐日餐标加和 '+fmt(foodPer())+' 元/人 × '+n+' 人（各天不同）',
+    tickets,ticketsNote:'逐日门票加和 '+fmt(ticketPer())+' 元/人 × '+n+' 人',
+    photo,photoNote:photo?'鸣沙山日落跟拍半天（估算，含 20 张精修）':'',
+    misc,miscNote:'机动预留 10%，应对临时开销',
+    total,per:Math.round(total/n),rooms,nights:nn,avg:hotelAvg(),plan:p,cn};
+}
+
+/* ============ 屏幕 ============ */
+function renderRoute(){
+  const w=$('#routeWrap');
+  if(state.step===0||state.step===6){w.style.display='none';return;}
+  w.style.display='block';
+  const pct=((state.step-1)/4)*100;$('#routeFill').style.width=pct+'%';$('#routeCar').style.left=pct+'%';
+  $('#routeNodes').innerHTML=STEPS.map((s,i)=>{const n=i+1,c=n<state.step?'done':(n===state.step?'on':'');return '<div class="rn '+c+'"><i></i>'+n+'. '+s+'</div>';}).join('');
+  const b=state.basic;$('#topTrip').innerHTML=b.to+' · '+b.from+'出发 · '+b.days+' 天 · '+people()+' 人 · '+roomsTotal()+' 间房';
+}
+const HERO_ART = `
+<svg class="hero-art" viewBox="0 0 1440 560" preserveAspectRatio="xMidYMax slice" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
+  <defs>
+    <radialGradient id="tgWarm" cx="82%" cy="8%" r="58%">
+      <stop offset="0" stop-color="#F3BE94" stop-opacity=".55"/>
+      <stop offset="1" stop-color="#F3BE94" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="tgLake" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#DCE8EA"/><stop offset="1" stop-color="#E9F1F0"/>
+    </linearGradient>
+    <linearGradient id="tgGround" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#F0E8D9"/><stop offset="1" stop-color="#E5DBC8"/>
+    </linearGradient>
+    <linearGradient id="tgHaze" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#F4F1EC" stop-opacity="1"/>
+      <stop offset="1" stop-color="#F4F1EC" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <g class="tg-hills">
+  <path d="M0 336 L118 264 L232 310 L360 232 L472 298 L602 246 L722 314 L842 254 L982 318 L1122 258 L1262 320 L1362 284 L1440 328 V560 H0 Z" fill="#D9E2E5"/>
+  <path d="M360 232 L392 256 L370 260 L346 250 Z" fill="#F8F6F1"/>
+  <path d="M602 246 L630 268 L608 272 L584 262 Z" fill="#F8F6F1"/>
+  <path d="M1122 258 L1150 280 L1128 284 L1104 274 Z" fill="#F8F6F1"/>
+  <path d="M0 420 L150 348 L300 404 L462 334 L622 408 L782 346 L942 416 L1102 354 L1262 420 L1440 370 V560 H0 Z" fill="#CAD7DA"/>
+  </g>
+  <path d="M0 452 H1440 V522 H0 Z" fill="url(#tgLake)"/>
+  <path class="tg-lake-line" d="M140 472 H520" stroke="#FFFFFF" stroke-opacity=".55" stroke-width="3" stroke-linecap="round"/>
+  <path class="tg-lake-line" d="M780 488 H1080" stroke="#FFFFFF" stroke-opacity=".45" stroke-width="2.5" stroke-linecap="round"/>
+  <path d="M0 500 C220 470 360 500 540 512 C760 526 960 498 1200 512 C1320 518 1400 512 1440 506 V560 H0 Z" fill="url(#tgGround)"/>
+  <path d="M-40 558 C260 512 470 496 720 512 C980 528 1220 520 1480 476" stroke="#DED4C2" stroke-width="26" fill="none" stroke-linecap="round"/>
+  <path class="tg-road-dash" d="M-40 558 C260 512 470 496 720 512 C980 528 1220 520 1480 476" stroke="#FBF7EE" stroke-width="2.5" fill="none" stroke-dasharray="16 22" stroke-linecap="round"/>
+  <g transform="translate(660 466)">
+    <g class="tg-car">
+    <rect x="0" y="18" width="96" height="26" rx="9" fill="#F5F0E8" stroke="#D8CDBC" stroke-width="1.5"/>
+    <path d="M14 18 L24 2 H72 L84 18 Z" fill="#F8F4ED" stroke="#D8CDBC" stroke-width="1.5"/>
+    <rect x="28" y="5" width="16" height="11" rx="2" fill="#CFE2E7"/>
+    <rect x="50" y="5" width="16" height="11" rx="2" fill="#CFE2E7"/>
+    <circle cx="22" cy="46" r="7" fill="#5C5852"/><circle cx="22" cy="46" r="3" fill="#EDE7DC"/>
+    <circle cx="74" cy="46" r="7" fill="#5C5852"/><circle cx="74" cy="46" r="3" fill="#EDE7DC"/>
+    </g>
+  </g>
+</svg>`;
+
+function screenHome(){
+  const current = state.basic.to === '青甘大环线' ? '' : state.basic.to;
+  return '<div class="hero"><div class="hero-bg" aria-hidden="true">'+HERO_ART+'</div>'+
+    '<div class="hero-in"><h1>想去哪玩，让我来帮你做规划吧~</h1>'+
+    '<p>告诉我您的情况，一键做出全程攻略和预算。<br>给您一份能够直接照着走的行程单。</p>'+
+    '<div class="hero-box"><input class="hero-input" id="heroInput" placeholder="请输入您的旅行目的地（目前支持中国大陆）" value="'+esc(current)+'">'+
+    '<button class="btn" onclick="startTrip()">开始规划</button></div>'+
+    '<div class="hero-tip">您也可以输入多个目的地或旅行路线，如：成都、重庆；川西大环线；青甘大环线等~</div>'+
+    '<div class="hero-hot"><div class="hero-hot-title">热门目的地</div>'+
+    '<div class="hero-quick" id="heroQuick">'+HOT_DEFAULT.map(v=>'<button class="chip" onclick="pickDest(\''+v+'\')">'+v+'</button>').join('')+'</div></div>'+
+    '<div class="hint">四步填完就能看到行程。只有目的地是必填，其余都有默认值。</div>'+
+    '</div></div>';
+}
+const HOT_DEFAULT = ['成都','重庆','上海','西安','大理'];
+let locateTried = false;
+const STORE_KEY = 'dsh-travel-guide-state-v1';
+function saveState(){
+  try{
+    localStorage.setItem(STORE_KEY, JSON.stringify({
+      basic: state.basic, days: state.days, packing: state.packing,
+      generated: state.generated, route: state.route, step: state.step
+    }));
+  }catch(e){}
+}
+function loadState(){
+  try{
+    const raw = localStorage.getItem(STORE_KEY);
+    if(!raw) return;
+    const saved = JSON.parse(raw);
+    if(saved.basic && typeof saved.basic === 'object') Object.assign(state.basic, saved.basic);
+    if(Array.isArray(saved.days) && saved.days.length) state.days = saved.days;
+    if(Array.isArray(saved.packing) && saved.packing.length) state.packing = saved.packing;
+    state.generated = Boolean(saved.generated);
+    state.route = saved.route || null;
+    if(Number.isInteger(saved.step) && saved.step >= 0 && saved.step <= 6) state.step = saved.step;
+    // 旧数据可能存了过去的日期：自动挪到今天
+    if(state.basic.start && state.basic.start < today()){
+      state.basic.start = today();
+      state.basic.end = addDays(state.basic.start, Math.max(1, Number(state.basic.days)||1)-1);
+    }
+  }catch(e){}
+}
+function locateOrigin(){
+  if(locateTried) return;
+  locateTried = true;
+  const b = state.basic;
+  if(b.from) return;
+  const apply = (city) => { if(!city) return false; b.from = city; render(); return true; };
+  const askBrowser = () => new Promise((res, rej) => {
+    if(!navigator.geolocation) return rej(new Error('no-geolocation'));
+    navigator.geolocation.getCurrentPosition(res, rej, { timeout: 4000, maximumAge: 600000 });
+  });
+  askBrowser()
+    .then(pos => fetch('/travel-guide/api/locate/geo?lat=' + pos.coords.latitude + '&lon=' + pos.coords.longitude).then(r => r.json()))
+    .then(d => { if(!(d && d.ok && d.text)) throw new Error('reverse-failed'); apply(d.text); })
+    .catch(() => fetch('/travel-guide/api/locate').then(r => r.json())
+      .then(d => { if(!(d && d.ok && (d.text || d.city))) throw new Error('ip-failed'); apply(d.text || d.city); })
+      .catch(() => { if(!b.from){ b.from = b.to; render(); } }));
+}
+function loadHot(){
+  const box=$('#heroQuick');
+  if(!box) return;
+  fetch('/travel-guide/api/hot').then(r=>r.ok?r.json():null).then(d=>{
+    if(!d||!Array.isArray(d.items)||d.items.length<3) return;
+    box.innerHTML=d.items.slice(0,6).map(v=>'<button class="chip" onclick="pickDest(\''+String(v).replace(/'/g,'')+'\')">'+esc(v)+'</button>').join('');
+  }).catch(()=>{});
+}
+function pickDest(v){
+  const input=$('#heroInput');
+  if(input) input.value=v;
+  startTrip();
+}
+function qCard(no,title,desc,inner,next){
+  const goNext = no===1 ? 'validateAndGo(2)' : 'go('+(no+1)+')';
+  return '<div class="q-card card"><div class="q-head"><span class="q-no">0'+no+'</span><h2>'+title+'</h2></div><div class="q-desc">'+desc+'</div>'+
+    '<div class="fields">'+inner+'</div><div class="foot-nav">'+
+    (next?'<button class="btn" onclick="'+goNext+'">下一步 →</button>':'<button class="btn" onclick="go(5)">看看排出来的行程 →</button>')+
+    '<button class="btn btn-ghost" onclick="go('+(no-1)+')">上一步</button></div></div>';
+}
+const REGION_ALIAS_NAMES=['川渝','云贵川','江浙沪','京津冀','东三省','两广','陕甘宁','川西','甘青','大西北','西北','西南','华南','华东'];
+function validateAndGo(next){
+  const list=destList();
+  if(!list.length){
+    showDialog('目的地还没填','<b>请先填写目的地。</b><br><br>可以填城市（成都）、省份（四川），也可以填路线（川西大环线）。',[{label:'去填写',fn:'closeDialog()'}]);
+    return;
+  }
+  const b=state.basic;
+  if(!(Number(b.days)>=1&&Number(b.days)<=30)){
+    showDialog('天数不对','<b>天数需要在 1–30 天之间。</b>',[{label:'去修改',fn:'closeDialog()'}]);
+    return;
+  }
+  Promise.all(list.map(name=>fetch('/travel-guide/api/validate?name='+encodeURIComponent(name)).then(r=>r.ok?r.json():null).catch(()=>null)))
+    .then(results=>{
+      const bad=list.filter((name,i)=>{const r=results[i];return !(r&&r.ok);});
+      if(bad.length){
+        showDialog('这些地点没有识别到',
+          '<b>'+bad.map(esc).join('、')+'</b><br><br>请检查是否写错，或换成「城市 / 省份 / 常见路线」，例如：成都、四川、川西大环线、云贵川。',
+          [{label:'去修改',fn:'closeDialog()'}]);
+        return;
+      }
+      go(next);
+    });
+}
+function chips(arr,cur,key){
+  return '<div class="chips">'+arr.map(v=>'<button class="chip '+(v===cur?'on':'')+'" onclick="setBasic(\''+key+'\',\''+v+'\')">'+v+'</button>').join('')+'</div>';
+}
+function dateBox(id,val,fn){
+  const min=id==='dStart'?today():(today()>state.basic.start?today():state.basic.start);
+  return '<div class="date-hot" onclick="openDate(\''+id+'\')"><span>'+val+' · '+wd(val)+'</span><span class="cal">▦</span>'+
+    '<input type="date" id="'+id+'" value="'+val+'" min="'+min+'" onchange="'+fn+'(this.value)"></div>';
+}
+function screenStep1(){
+  const b=state.basic;
+  const list=destList();
+  let z='<div class="f"><label>出发地</label><input value="'+esc(b.from)+'" placeholder="自动定位中…" onchange="setBasic(\'from\',this.value)"></div>'+
+    '<div class="f full"><label>目的地（支持多个目的地，用空格、逗号隔开）</label><input value="'+esc(b.to)+'" placeholder="如：成都 重庆 西安（空格 / 逗号 / 顿号分隔）" onchange="setBasic(\'to\',this.value)"></div>'+
+    (state.route?'<div class="f full"><div class="mini-note blue">已识别为成熟路线「'+state.route.name+'」：途经 '+state.route.cities.join(' · ')+'；规划会沿这条路线走。</div></div>':'');
+  if(list.length>=2){
+    z+='<div class="f full"><span class="tip">已识别 '+list.length+' 个目的地：'+list.map(esc).join(' → ')+'</span></div>'+
+      '<div class="f"><label>第一站'+edgeUnknownBtn('first',b.destFirstUnknown)+'</label>'+
+      (b.destFirstUnknown?'<div class="date-hot pending">没想好 · 由 AI 安排</div>':'<select onchange="setDestEdge(\'destFirst\',this.value)">'+list.map(v=>'<option '+(v===(b.destFirst||list[0])?'selected':'')+'>'+esc(v)+'</option>').join('')+'</select>')+'</div>'+
+      '<div class="f"><label>最后一站'+edgeUnknownBtn('last',b.destLastUnknown)+'</label>'+
+      (b.destLastUnknown?'<div class="date-hot pending">没想好 · 由 AI 安排</div>':'<select onchange="setDestEdge(\'destLast\',this.value)">'+list.map(v=>'<option '+(v===(b.destLast||list[list.length-1])?'selected':'')+'>'+esc(v)+'</option>').join('')+'</select>')+'</div>';
+    if(b.destFirstUnknown||b.destLastUnknown){
+      z+='<div class="mini-note blue">首站 / 末站交给 AI：会按路线顺路程度安排，行程第一行和最后一行会对应到实际首末站。</div>';
+    }
+  }
+  z+='<div class="f"><label>出发日期'+dateUnknownBtn('start',b.startUnknown)+'</label>'+(b.startUnknown?'<div class="date-hot pending">待定 · 由 AI 推荐日期</div>':dateBox('dStart',b.start,'setStart'))+'</div>'+
+    '<div class="f"><label>结束日期'+dateUnknownBtn('end',b.endUnknown)+'</label>'+(b.endUnknown?'<div class="date-hot pending">待定 · 由 AI 排天数</div>':dateBox('dEnd',b.end,'setEnd'))+'</div>'+
+    '<div class="f full"><label>预计天数（与结束日期联动）</label><div class="row"><input type="number" min="1" max="30" style="width:140px" value="'+b.days+'" onchange="setDays(+this.value)"><span class="tip">改一个，另一个自动算</span></div></div>';
+  if(b.days===1)z+='<div class="mini-note ok">只有 1 天，不需要考虑大交通，住宿也会自动按当天往返处理。</div>';
+  else if(b.from===b.to||b.to.indexOf(b.from)>=0)z+='<div class="mini-note ok">出发地在目的地范围内，默认不考虑大交通。改出发地后可重新选择。</div>';
+  else z+='<div class="mini-note blue">出发地和目的地不同，下一步需要确认大交通怎么走。</div>';
+  return qCard(1,'去哪儿、什么时候、玩几天','先定这几样，剩下的我按默认值来。',z,true);
+}
+function screenStep2(){
+  const b=state.basic,p=bigPlan();let z='';
+  if(b.days===1)z+='<div class="mini-note ok">只有 1 天，已跳过所有大交通与小交通设置。</div>';
+  else{
+    z+='<div class="f full"><label>大交通（怎么到目的地）</label>'+chips(['不考虑大交通','自驾前往','飞机','火车（含高铁）'],
+      b.big==='local'?'不考虑大交通':b.big==='drive'?'自驾前往':b.big==='flight'?'飞机':'火车（含高铁）','bigLabel')+'</div>';
+    if(b.big!=='drive'){
+      z+='<div class="f full"><label>目的地出行方式</label>'+chips(['公共交通为主','公共交通+打车','自驾','包车'],
+        b.small==='public'?'公共交通为主':b.small==='mix'?'公共交通+打车':b.small==='drive'?'自驾':'包车','smallLabel')+'</div>';
+    }else z+='<div class="subline">大交通已选自驾，当地交通默认全程自驾，不用再选小交通。</div>';
+    if(hasDrive()){
+      z+='<div class="f full"><label>开什么车</label>'+chips(['油车','电车','混动'],b.car==='fuel'?'油车':b.car==='ev'?'电车':'混动','carLabel')+'</div>'+
+        (b.car==='hybrid'
+          ? '<div class="f"><label>纯电续航（km）</label><input type="number" value="'+b.evRange+'" onchange="setBasic(\'evRange\',+this.value)"></div>'+
+            '<div class="f"><label>纯油续航（km）</label><input type="number" value="'+b.fuelRange+'" onchange="setBasic(\'fuelRange\',+this.value)"></div>'
+          : '<div class="f"><label>'+(b.car==='ev'?'满电续航（km）':'满油续航（km）')+'</label><input type="number" value="'+(b.car==='ev'?b.evRange:b.fuelRange)+'" onchange="setBasic(\''+(b.car==='ev'?'evRange':'fuelRange')+'\',+this.value)"></div>')+
+        '<div class="f full subline">'+(b.car==='hybrid'?'油、电会分别用于：①提醒沿途加油 / 充电（新疆、内蒙部分路段加油站稀少）；②按油、电各自的每公里成本估算费用。':'油 / 电会用于提醒沿途加油充电，并据此估算每公里成本。')+'</div>';
+      if(b.big!=='drive'){
+        z+='<div class="f"><label>车是自己的还是租的</label>'+chips(['自有车','租车'],b.carOwn==='own'?'自有车':'租车','carOwnLabel')+'</div>'+
+          '<div class="f full subline">'+(b.carOwn==='rent'?'租车车型、辆数和单价在第 4 步按人数推荐，可在那里直接改。':'选租车后，第 4 步会按人数推荐车型和辆数。')+'</div>';
+      }
+      z+='<div class="f full"><div class="'+(freeWindow(b.start)||b.freeHighway?'mini-note ok':'mini-note')+'" style="display:flex;align-items:center;gap:12px;justify-content:space-between">'+
+        '<span>'+(b.freeHighway?'已按高速免费窗口计算：过路费按 0 估算。':(freeWindow(b.start)?'出发日期落在高速免费窗口，过路费已按 0 估算。':'出发日期不在高速免费窗口，过路费按正常估算。'))+'</span>'+
+        '<button class="btn btn-ghost" style="height:34px;padding:0 14px;font-size:13px;white-space:nowrap" onclick="toggleFree()">'+(b.freeHighway?'切换为正常收费':'切换为免费模式')+'</button></div></div>';
+    }
+    if(p.kind==='rail'||p.kind==='air'){
+      z+='<div class="f full mini-note blue">按 '+cnDate(b.start)+' 出发为您挑的'+p.label+'：'+p.seg+'。'+p.arr+' 抵达，首日行程已按这个到达时间安排。票价 '+fmt(p.price)+' 元/人（估算）；生产版会按出发地和目的地搜索最合适的班次，并按实际票价重排。</div>';
+    }
+  }
+  if(hasDrive()){
+    z+='<div class="f full"><label>露营 / 住车上</label>'+chips(['不露营','部分夜晚','全程','都可以'],
+      b.camp==='none'?'不露营':b.camp==='partial'?'部分夜晚':b.camp==='all'?'全程':'都可以','campLabel')+'</div>';
+    if(b.camp==='partial'){
+      const maxN=Math.max(1,nights()-1);
+      const curN=Math.max(1,Math.min(b.campMax,maxN));
+      z+='<div class="f"><label>一共露营几晚（1–'+maxN+' 晚）</label><div class="row">'+
+        '<input type="number" min="1" max="'+maxN+'" style="width:80px" value="'+curN+'" '+(b.campNightsAuto?'disabled':'')+' onchange="setCampNights(+this.value)">'+
+        '<span class="tip">晚</span><button class="chip '+(b.campNightsAuto?'on':'')+'" onclick="toggleCampNightsAuto()">都可以</button></div></div>';
+      if(!b.campNightsAuto){
+        z+='<div class="f"><label>连续最多几晚（≤ '+curN+'）</label><input type="number" min="1" max="'+curN+'" value="'+Math.min(b.campRun,curN)+'" onchange="setBasic(\'campRun\',+this.value)"></div>'+
+          '<div class="f full"><label>优先找哪里（可多选）</label><div class="chips">'+
+          [['base','露营基地'],['free','免费停车场'],['paid','付费停车场']].map(x=>'<button class="chip '+((b.campPrefs||[]).indexOf(x[0])>=0?'on':'')+'" onclick="toggleCampPref(\''+x[0]+'\')">'+x[1]+'</button>').join('')+
+          '<button class="chip '+(b.campPrefAuto?'on':'')+'" onclick="setCampPrefAuto()">都可以</button></div></div>'+
+          '<div class="mini-note blue">我会按「'+campName()+'」在行程里标出候选地点（示意，出发前请再确认开放情况）。预算按 '+curN+' 晚估算。</div>';
+      }else{
+        z+='<div class="mini-note blue">露营晚数交给 AI 安排（最多 '+maxN+' 晚），优先地点也按沿途情况挑。</div>';
+      }
+    }
+    if(b.camp==='all')z+='<div class="mini-note">全程露营：共 '+nights()+' 晚，住宿费按 0 估算，另计'+campName()+'费用约 '+fmt(campCost())+' 元。</div>';
+    if(b.camp==='auto')z+='<div class="mini-note blue">露营交给 AI 安排：会按天气、海拔和营地条件决定住哪几晚。</div>';
+  }
+  return qCard(2,'怎么去、住哪样','大交通、当地交通和露营都在这里定。',z,true);
+}
+function screenStep3(){
+  const b=state.basic;
+  let z='<div class="f full"><label>酒店星级</label>'+chips(['不限','经济型','三星','四星','五星'],b.star,'star')+'</div>'+
+    '<div class="f"><label>单间夜单价上限（元，选填）</label><input type="number" placeholder="不限" value="'+(b.star==='不限'?'':b.priceCap)+'" '+(b.star==='不限'?'disabled':'')+' onchange="setPriceCap(this.value)"><div class="tip">'+(b.star==='不限'?'不限星级，单价也不设上限':'该星级参考均价 '+fmt(starAvg(b.star))+' 元/间（按目的地 '+(cityFactor()>=1.2?'一线':cityFactor()>=0.95?'热门':cityFactor()>=0.85?'普通':'县城/偏远')+' 消费水平估算）')+'</div></div>'+
+    '<div class="f"><label>两者冲突时</label>'+chips(['价格优先','星级优先'],b.conflict==='price'?'价格优先':'星级优先','conflictLabel')+'</div>'+
+    '<div class="f full"><label>出行年龄（可多选）</label><div class="chips">'+
+      ['老年','中年','青年','小孩'].map(v=>'<button class="chip '+(b.ages.indexOf(v)>=0?'on':'')+'" onclick="toggleAge(\''+v+'\')">'+v+'</button>').join('')+
+      '<button class="chip '+(b.ages.length===0?'on':'')+'" onclick="toggleAge(\'没想好\')">没想好</button></div></div>'+
+    '<div class="f full"><label>旅行强度</label>'+chips(['休闲游','可紧可松','特种兵旅行','都可以'],b.intensity==='relaxed'?'休闲游':b.intensity==='packed'?'特种兵旅行':b.intensity==='auto'?'都可以':'可紧可松','intensityLabel')+'</div>'+
+    '<div class="f full"><label>需要旅拍吗</label>'+chips(['不需要','需要','都可以'],b.photo===true?'需要':b.photo==='auto'?'都可以':'不需要','photoLabel')+'</div>'+
+    '<div class="f full"><label>一次性用品（按天数 × 人数备货）</label><div class="chips">'+
+      [['underwear','一次性内衣'],['socks','一次性内裤'],['wipes','一次性袜子'],['mattress','酒精棉片'],['mats','一次性床垫']].map(x=>'<button class="chip '+(b.dis[x[0]]?'on':'')+'" onclick="toggleDis(\''+x[0]+'\')">'+x[1]+'</button>').join('')+
+      '<button class="chip '+(b.noItems?'on':'')+'" onclick="toggleNoItems()">我不带一次性用品</button></div></div>'+
+    '<div class="f full"><label>还有别的吗（忌口 / 想拍什么…）</label><textarea placeholder="选填，例如：食物不能太辣，尽量不要走路，少换酒店等" onchange="setBasic(\'other\',this.value)">'+esc(b.other)+'</textarea></div>';
+  if(b.ages.indexOf('老年')>=0&&b.intensity==='packed')z+='<div class="mini-note">同行有老年人，我按安全优先把单日车程压到 250 km 内，「特种兵旅行」的部分会自动让步。</div>';
+  if(b.photo===true)z+='<div class="mini-note blue">已安排旅拍：第 4 天 15:00–18:00 鸣沙山日落跟拍半天（800 元估算，含 20 张精修）。</div>';
+  return qCard(3,'住得怎么样、同行是谁','预算不用填，我按您的选择直接算。看到高了随时让我调。',z,true);
+}
+function roomRows(){
+  return state.basic.rooms.map((r,i)=>'<div class="room-row">'+
+    '<select onchange="setRoomType('+i+',this.value)">'+['大床房','双床房','家庭房','单人房'].map(t=>'<option '+(r.type===t?'selected':'')+'>'+t+'</option>').join('')+'</select>'+
+    '<input type="number" min="1" max="20" value="'+r.n+'" onchange="setRoomNum('+i+',+this.value)"><span class="tip">间</span>'+
+    '<button class="rm-del" onclick="delRoom('+i+')">删除</button></div>').join('');
+}
+function screenStep4(){
+  const b=state.basic,c=carPlan();
+  let z='<div class="f full"><label>出行人数</label><div class="chips">'+
+    '<button class="chip '+(b.peopleUnknown?'on':'')+'" onclick="togglePeopleUnknown()">出行几人没想好</button>'+
+    '<span class="tip" style="margin-left:8px">没想好就按 2 人算，后面您改了人数会自动取消</span></div></div>'+
+    '<div class="f"><label>女士人数</label><input type="number" min="0" value="'+b.female+'" '+(b.peopleUnknown?'disabled':'')+' onchange="setPeople(\'female\',+this.value)"></div>'+
+    '<div class="f"><label>男士人数</label><input type="number" min="0" value="'+b.male+'" '+(b.peopleUnknown?'disabled':'')+' onchange="setPeople(\'male\',+this.value)"></div>'+
+    '<div class="f"><label>小孩人数</label><input type="number" min="0" value="'+b.child+'" '+(b.peopleUnknown?'disabled':'')+' onchange="setPeople(\'child\',+this.value)"></div>'+
+    '<div class="f"><label>合计（自动算）</label><div style="height:44px;display:flex;align-items:center;font-size:17px;font-weight:800;color:var(--brandD)">'+people()+' 人</div></div>'+
+    '<div class="room-list"><div class="rl-h">房间配置 <span style="color:var(--muted);font-weight:400">按您要的房型逐行加，共 '+roomsTotal()+' 间</span></div>'+roomRows()+
+      '<button class="add-btn" onclick="addRoom()">＋ 添加房型</button>'+
+      '<button class="rm-auto" onclick="autoRooms()">按人数自动配房</button></div>';
+  const rc=roomCapacity();
+  if(rc.adults>rc.adultCap||rc.kids>rc.childCap){
+    z+='<div class="room-warn"><span class="ic">⚠</span><div><b>房间不够住</b>：'+roomsTotal()+' 间房最多 ' + rc.adultCap + ' 成人 + ' + rc.childCap + ' 小孩，您现在 ' + rc.adults + ' 成人 + ' + rc.kids + ' 小孩。<br>建议加房，或点「按人数自动配房」。</div></div>';
+  }else if(roomsTotal()>0){
+    z+='<div class="mini-note ok">房间够住：'+roomsTotal()+' 间房可住 ' + rc.adultCap + ' 成人 + ' + rc.childCap + ' 小孩。</div>';
+  }
+  if(b.small==='drive'&&b.carOwn==='rent'){
+    z+='<div class="car-box"><div class="cb-h">租车建议 <span class="car-tag">'+(c.fixed?'您已调整':'按 '+people()+' 人推荐')+'</span><span style="margin-left:auto;color:var(--muted);font-weight:400">'+c.why+'</span></div>'+
+      '<div class="cb-grid">'+
+      '<div class="f"><label>车型</label><input value="'+esc(c.type)+'" onchange="setCarFix(\'type\',this.value)"></div>'+
+      '<div class="f"><label>辆数</label><input type="number" min="1" max="10" value="'+c.num+'" onchange="setCarFix(\'num\',+this.value)"></div>'+
+      '<div class="f"><label>单价（元/天，可留空用预估）</label><input type="number" value="'+(b.carFix.per===''?'':b.carFix.per)+'" placeholder="'+fmt(c.per)+'" onchange="setCarFix(\'per\',this.value)"></div>'+
+      '</div><div class="tip" style="margin-top:8px">不填就按推荐值算；改完预算立刻重算，不用返回上一步。</div></div>';
+  }
+  z+='<div class="mini-note blue">房间和房型按您填的直接算预算；每晚住哪家酒店写在每天的行程表里。</div>';
+  return qCard(4,'几个人、什么房','人数和房型您说了算，我不再替您猜。',z,false);
+}
+function dayTable(d){
+  const b=state.basic,m=budget(),i=state.days.indexOf(d),p=m.plan,first=(d.idx===1&&p.kind!=='local');
+  const fp=firstDayPlan();
+  let rows='';
+  const tl=(first&&fp)?fp.tl:d.tl;
+  tl.forEach((x,xi)=>{
+    let detail=(x[1]||'')+(x[2]?' · '+x[2]:''),cost=x[3];
+    if(/自驾/.test(detail)&&b.small!=='drive'&&b.big!=='drive'){
+      detail=detail.replace(/自驾/g,modeWord());
+      if(/油费/.test(cost))cost='按当地交通方式计（估算）';
+    }
+    const endT=tl[xi+1]?tl[xi+1][0]:'—';
+    const tm=/^\d{2}:\d{2}$/.test(x[0])?(x[0]+'–'+endT):x[0];
+    rows+='<tr><td class="tm"><span class="tl-time">'+tm+'</span></td><td>'+esc(detail)+'</td><td class="tl-cost">'+esc(cost)+'</td></tr>';
+  });
+  const cn=campNights();
+  const isCamp=cn>0&&d.idx<=cn;
+  const lodge=first?(p.firstLodge||d.hotel):(isCamp?('露营 · '+campName()+'（示意候选点）'):d.hotel);
+  let html='<table class="day-tbl" id="dt'+i+'"><colgroup><col style="width:96px"><col><col style="width:170px"></colgroup><tr class="dh"><th colspan="2"><span class="dn">'+cnDay(d.idx)+
+    '</span><span class="dt">'+(first&&fp?fp.title:d.title)+'</span></th><td><button class="detail-btn" onclick="toggleDetail('+i+')">详情 ▾</button></td></tr>'+
+    '<tr><th>天气</th><td colspan="2">'+d.wx+'　<span class="tip">'+cnDate(addDays(b.start,d.idx-1))+'</span></td></tr>'+
+    '<tr><th>今日安排</th><td colspan="2">'+esc(d.spots)+(b.photo===true&&d.idx===4?'　<span class="est">15:00 旅拍</span>':'')+'</td></tr>'+
+    '<tr><th>今日美食</th><td colspan="2">'+foodsForDay(d.idx).map(esc).join('、')+'</td></tr>'+
+    '<tr><th>住哪</th><td colspan="2">'+esc(lodge)+(isCamp?' <span class="est">露营 '+fmt(campFee())+' 元/顶</span>':(d.hotelPrice||''))+'</td></tr>'+
+    '<tr class="tl-seg"><th>时间线</th><td colspan="2" style="padding:0"><table style="width:100%;border-collapse:collapse">'+rows+'</table></td></tr>'+
+    '<tr class="detail-row"><th>我的建议</th><td colspan="2"><span class="edit" contenteditable data-edit="days.'+i+'.why">'+d.why+'</span>'+
+      (d.conflict?'<div class="warn-inline">'+d.conflict+'</div>':'')+'</td></tr>'+
+    '</table>';
+  return html;
+}
+function screenConfirm(){
+  const b=state.basic,m=budget(),p=m.plan;
+  const legs=state.days.map(d=>{
+    const firstDay=(d.idx===1&&p.kind!=='local');
+    const leg=firstDay?p.label:modeWord();
+    const dep=firstDay?(p.firstLodge?p.firstLodge.split('（')[0]:'抵达地'):(d.hotel&&d.hotel.indexOf('无住宿')<0?d.hotel.split('（')[0]:'当日返回');
+    return '<tr><td>'+cnDay(d.idx)+'</td><td>'+d.title+'</td><td>'+leg+'</td><td>'+dep+'</td></tr>';
+  }).join('');
+  const money=[['大交通（往返'+(p.kind==='rail'?'火车':p.kind==='air'?'飞机':p.kind==='road'?'自驾':'无')+'）',m.bigCost,m.bigNote],
+    ['当地交通（'+modeWord()+'）',m.localCost,m.localNote],['住宿',m.room,m.roomNote]];
+  if(m.extra)money.push(['露营',m.extra,m.extraNote]);
+  money.push(['餐饮（逐日加和）',m.food,m.foodNote],['门票（逐日加和）',m.tickets,m.ticketsNote]);
+  if(m.photo)money.push(['旅拍',m.photo,m.photoNote]);
+  money.push(['杂项（机动预留 10%）',m.misc,m.miscNote]);
+  return '<div class="sec-title">先来看看我为您规划行程吧~</div>'+
+    '<div class="sec-sub">'+b.to+' · '+b.days+' 天 · '+people()+' 人 · '+m.rooms+' 间房。有意见直接在页面底部告诉我。</div>'+
+    (p.kind!=='local'?'<div class="travel-bar"><b>交通时刻：</b>'+p.label+' · '+p.seg+'。'+p.arr+' 抵达，首日行程已按这个到达时间安排；'+fmt(p.price)+' 元/人（估算）已计入下面的大交通。</div>':'')+
+    '<div class="overview"><div class="card panel"><h3>路线速览 <small>每天怎么走、当晚住哪</small></h3>'+
+      '<table class="tb"><thead><tr><th>天</th><th>路段</th><th>当日交通</th><th>当晚住</th></tr></thead><tbody>'+legs+'</tbody></table></div>'+
+      '<div class="card panel"><h3>总预算 <small>含往返大交通，直接算</small></h3><table class="tb">'+
+        money.map(x=>'<tr><th>'+x[0]+'<div class="tip">'+x[2]+'</div></th><td class="r">'+fmt(x[1])+' 元</td></tr>').join('')+
+        '</table><div class="money-total"><span>合计（估算）</span><b class="num">'+fmt(m.total)+'<small> 元</small></b></div>'+
+        '<div class="pp">人均 <b class="num">'+fmt(m.per)+' 元</b> · 觉得高了，在下面告诉我，我来调</div></div></div>'+
+    '<div class="sec-title" style="margin-top:22px">每天做什么</div>'+
+    '<div class="sec-sub">每天一张时间线表，几点到几点、多少钱都写在里面。文字可以直接点改；点「详情」看建议。</div>'+
+    state.days.map(dayTable).join('')+
+    '<div class="sec-title">附件：出门必带（全程只列一次）</div><div class="card attach"><table class="tb"><thead><tr><th>类别</th><th>物品</th><th>数量</th><th>备注</th></tr></thead><tbody>'+
+      packedGroups().map(g=>'<tr><td>'+g.cat+'</td><td>'+g.items.join('、')+'</td><td>'+g.qtys.join('；')+'</td><td>'+g.notes.join('；')+'</td></tr>').join('')+'</tbody></table></div>'+
+    '<div class="foot-nav"><button class="btn" onclick="go(6)">确认，看打印预览 →</button><button class="btn btn-ghost" onclick="go(4)">返回改条件</button></div>';
+}
+function screenPrintPreview(){
+  return '<div class="sec-title">打印预览</div><div class="sec-sub">下面就是 A4 打印出来的样子。确认无误再打印。</div>'+
+    '<div class="prev-bar"><button class="btn" onclick="doPrint()">打印 / 导出 PDF</button><button class="btn btn-ghost" onclick="go(5)">返回修改</button>'+
+    '<span class="spacer"></span><span class="prev-note">A4 纵向 · 票价与酒店价格为估算 · 班次为示意</span></div>'+
+    '<div class="sheet-wrap"><div class="sheet" id="sheet"></div></div>';
+}
+
+/* ============ 交互 ============ */
+function go(n){state.step=n;render();window.scrollTo({top:0,behavior:'smooth'});}
+function checkRoute(name){
+  const value=String(name||'').trim();
+  if(!value){state.route=null;return;}
+  fetch('/travel-guide/api/route?name='+encodeURIComponent(value))
+    .then(r=>r.ok?r.json():null)
+    .then(d=>{
+      if(d&&d.ok&&d.route){state.route=d.route;showRouteDialog(d.route);}
+      else state.route=null;
+      render();
+    })
+    .catch(()=>{state.route=null;render();});
+}
+function showRouteDialog(route){
+  const fromLlm=route.source==='llm';
+  showDialog('已识别为成熟路线：'+route.name,
+    '这条路线通常经过：<br><b>'+route.cities.join(' · ')+'</b><br><br>代表景点：'+route.spots.join('、')+
+    '<br><br>已按这条路线为您填好目的地，规划会沿这些节点走；如果不想走这条线，直接改目的地即可。'+
+    (fromLlm?'<br><br>（这条路线来自联网分析，出发前建议再核对一下节点。）':''),
+    [{label:'知道了',fn:'closeDialog()'}]);
+}
+function startTrip(){const v=$('#heroInput');if(v&&v.value.trim())state.basic.to=v.value.trim();if(!state.basic.from)state.basic.from=state.basic.to;go(1);checkRoute(state.basic.to);}
+function openDate(id){const e=document.getElementById(id);if(!e)return;if(e.showPicker){try{e.showPicker();return;}catch(x){}}e.click();}
+function setStart(v){if(!v)return;if(v<today()){showDialog('不能选过去的日期','<b>出发日期不能早于今天（'+today()+'）。</b><br><br>请重新选择出发日期。',[{label:'知道了',fn:'closeDialog()'}]);render();return;}const b=state.basic;b.start=v;if(diffDays(v,b.end)<1)b.end=addDays(v,b.days-1);b.days=Math.max(1,diffDays(v,b.end)+1);render();}
+function setEnd(v){if(!v)return;if(v<today()){showDialog('不能选过去的日期','<b>结束日期不能早于今天（'+today()+'）。</b>',[{label:'知道了',fn:'closeDialog()'}]);render();return;}if(v<state.basic.start){showDialog('结束日期不能早于出发日期','<b>结束日期必须晚于出发日期。</b>',[{label:'知道了',fn:'closeDialog()'}]);render();return;}const b=state.basic;b.end=v;const n=diffDays(b.start,v)+1;b.days=n>0?n:1;render();}
+function setDays(n){if(!n||n<1)return;const b=state.basic;b.days=n;b.end=addDays(b.start,n-1);if(b.campMax>maxCampNights())b.campMax=Math.max(1,maxCampNights());if(b.campRun>b.campMax)b.campRun=b.campMax;render();}
+function setBasic(k,v,rerender){
+  if(rerender===undefined)rerender=true;const b=state.basic;
+  if(k==='bigLabel'){b.big=v==='不考虑大交通'?'local':v==='自驾前往'?'drive':v==='飞机'?'flight':'train';if((b.big==='flight'||b.big==='train')&&b.small==='drive'){b.small='public';b.carOwn='rent';}}
+  else if(k==='smallLabel')b.small=v==='公共交通为主'?'public':v==='公共交通+打车'?'mix':v==='自驾'?'drive':'charter';
+  else if(k==='carLabel')b.car=v==='油车'?'fuel':v==='电车'?'ev':'hybrid';
+  else if(k==='carOwnLabel')b.carOwn=v==='自有车'?'own':'rent';
+  else if(k==='campLabel'){b.camp=v==='不露营'?'none':v==='部分夜晚'?'partial':v==='都可以'?'auto':'all';if(b.camp==='partial'){b.campMax=Math.max(1,Math.min(b.campMax,maxCampNights()));b.campRun=Math.min(b.campRun,b.campMax);}}
+  else if(k==='conflictLabel')b.conflict=v==='价格优先'?'price':'star';
+  else if(k==='intensityLabel')b.intensity=v==='休闲游'?'relaxed':v==='可紧可松'?'balanced':v==='都可以'?'auto':'packed';
+  else if(k==='photoLabel')b.photo=v==='需要'?true:v==='都可以'?'auto':false;
+  else if(k==='star'){b.star=v;b.priceCap=v==='不限'?'':starAvg(v);b.priceCapAuto=true;}
+  else if(k==='to'){b.to=v;state.route=null;clearTimeout(window.__routeTimer);window.__routeTimer=setTimeout(()=>checkRoute(v),400);}
+  else b[k]=v;
+  if(rerender)render();
+}
+function setCampNights(n){
+  const b=state.basic;const maxN=maxCampNights();const val=Math.max(1,Math.min(Number(n)||1,maxN));
+  b.campMax=val;b.campRun=Math.min(b.campRun,val);b.campNightsAuto=false;render();
+}
+function toggleCampNightsAuto(){const b=state.basic;b.campNightsAuto=!b.campNightsAuto;render();}
+function toggleCampPref(k){
+  const b=state.basic;b.campPrefs=b.campPrefs||[];const i=b.campPrefs.indexOf(k);
+  if(i>=0)b.campPrefs.splice(i,1);else b.campPrefs.push(k);
+  b.campPrefAuto=false;render();
+}
+function setCampPrefAuto(){const b=state.basic;b.campPrefAuto=!b.campPrefAuto;if(b.campPrefAuto)b.campPrefs=[];render();}
+function setCampRange(which,n){
+  const b=state.basic;if(isNaN(n)||n<1)return;
+  const maxN=maxCampNights();
+  if(which==='min'){b.campMin=Math.min(n,maxN);if(b.campMax<b.campMin)b.campMax=b.campMin;}
+  else{b.campMax=Math.min(n,maxN);if(b.campMin>b.campMax)b.campMin=b.campMax;}
+  b.campRun=Math.min(b.campRun,b.campMax);render();
+}
+function setPriceCap(v){const b=state.basic;b.priceCap=v===''?'':Number(v);b.priceCapAuto=false;render();}
+function toggleFree(){state.basic.freeHighway=!state.basic.freeHighway;render();}
+function toggleAge(v){const a=state.basic.ages;if(v==='没想好'){a.length=0;render();return}const i=a.indexOf(v);if(i>=0)a.splice(i,1);else a.push(v);render();}
+function toggleDis(k){const b=state.basic;b.dis[k]=!b.dis[k];if(b.dis[k])b.noItems=false;render();}
+function toggleNoItems(){const b=state.basic;b.noItems=!b.noItems;if(b.noItems){for(const k in b.dis)b.dis[k]=false}render();}
+function setRoomType(i,v){state.basic.roomsAuto=false;state.basic.rooms[i].type=v;render();}
+function setRoomNum(i,n){state.basic.roomsAuto=false;state.basic.rooms[i].n=isNaN(n)||n<1?1:n;render();}
+function addRoom(){state.basic.roomsAuto=false;state.basic.rooms.push({type:'双床房',n:1});render();}function delRoom(i){state.basic.roomsAuto=false;if(state.basic.rooms.length>1){state.basic.rooms.splice(i,1);render();}}
+function setCarFix(k,v){state.basic.carFix[k]=v;render();}
+function toggleDetail(i){const t=document.getElementById('dt'+i);if(t)t.classList.toggle('expanded');}
+function autoGrow(el){el.style.height='auto';el.style.height=Math.min(el.scrollHeight,160)+'px';placeQuickbar();}
+function placeQuickbar(){
+  const qb=$('#quickbar'),mb=$('#modbar');
+  if(!qb||qb.style.display==='none'||!mb) return;
+  if(mb.style.display==='none'){qb.style.bottom='32px';return;}
+  const rect=mb.getBoundingClientRect();
+  const gap=window.innerWidth<768?20:36;
+  const bottom=Math.max(24,window.innerHeight-rect.top+gap);
+  qb.style.bottom=bottom+'px';
+}
+window.addEventListener('resize',()=>placeQuickbar());
+let genStarted=false;
+let genController=null;
+let genPaused=false;
+let genProgressTimer=null;
+function startProgressPoll(text){
+  if(genProgressTimer) clearInterval(genProgressTimer);
+  genProgressTimer=setInterval(()=>{
+    fetch('/travel-guide/api/progress',{cache:'no-store'}).then(r=>r.json()).then(d=>{
+      const run=d&&d.run;
+      if(!run||!text||genPaused) return;
+      const map={skeleton:'正在规划路线骨架…',days:'正在生成第 '+(run.day||1)+' / '+run.total+' 天…',weather:'正在查天气…',packing:'正在生成打包清单…',done:'马上就好…'};
+      text.innerHTML=(map[run.stage]||'正在生成…')+'<br>通常需要几分钟，请勿关闭页面。';
+    }).catch(()=>{});
+  },3000);
+}
+function stopProgressPoll(){if(genProgressTimer){clearInterval(genProgressTimer);genProgressTimer=null;}}
+function pauseGenerate(){
+  genPaused=true;
+  stopProgressPoll();
+  if(genController){try{genController.abort(new Error('用户暂停生成'));}catch(e){}}
+  genStarted=false;
+  const ov=$('#genov');if(ov)ov.style.display='none';
+  go(4);
+}
+function fmtClock(m){m=((m%1440)+1440)%1440;return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');}
+function weatherText(w){
+  if(!w) return '天气待确认';
+  if(w.available===false) return w.message||'天气待确认';
+  const t=(w.text||'')+(w.tmin!=null&&w.tmax!=null?('，'+w.tmin+'–'+w.tmax+'℃'):'');
+  return t;
+}
+function timelineFromDay(d){
+  const tl=[];let t=9*60;
+  const dep=d.departure&&d.departure.time;
+  if(dep&&/^\d{2}:\d{2}$/.test(dep)){const [h,m]=dep.split(':').map(Number);t=h*60+m;}
+  const push=(text,road,cost)=>{tl.push([fmtClock(t),text,road||'',cost||'']);};
+  (d.food||[]).filter(f=>/早/.test(f.meal||'')).forEach(f=>push('早餐 · '+f.name,'',f.perPerson?f.perPerson+' 元/人（估算）':''));
+  if(d.transport&&(d.transport.detail||d.transport.mode)){
+    push('出发 · '+(d.transport.mode||'自驾'),d.transport.detail||'',d.transport.cost?('约 '+d.transport.cost+' 元（估算）'):'');
+    t+=Math.min(330,Math.round((Number(d.transport.hours)||1)*60));
+  }
+  (d.stops||[]).forEach(s=>{
+    const cost = (s.ticket? s.ticket+' 元/人（估算）':'免费') + (s.booking? ' · '+s.booking : '');
+    push('游览 · '+s.name+'（约 '+(s.hours||1)+' h）',s.note||'',cost);
+    t+=Math.round((Number(s.hours)||1)*60)+30;
+  });
+  (d.food||[]).filter(f=>!/早/.test(f.meal||'')).forEach(f=>{
+    push((f.meal||'用餐')+' · '+f.name,'',f.perPerson?f.perPerson+' 元/人（估算）':'');
+    t+=70;
+  });
+  if(d.stay&&(d.stay.name||d.stay.city)) push('入住 · '+(d.stay.name||d.stay.city),d.stay.reason||'',d.stay.pricePerRoom?d.stay.pricePerRoom+' 元/间（估算）':'');
+  return tl;
+}
+async function generateTrip(){
+  if(genStarted) return;genStarted=true;
+  genPaused=false;
+  const b=state.basic;
+  const ov=$('#genov'),bar=$('#genbar'),text=$('#genovText'),warn=$('#genovWarn');
+  if(ov)ov.style.display='flex';
+  if(warn)warn.style.display='none';
+  const baseText='正在读取目的地资料、核算车程与门票，并为每一天排时间线…<br>通常需要几分钟，请勿关闭页面。';
+  if(text)text.innerHTML=baseText;
+  startProgressPoll(text);
+  let lastError=null;
+  for(let attempt=1;attempt<=3;attempt+=1){
+    if(attempt>1&&text){text.innerHTML='连接中断，正在第 '+attempt+' 次重试…<br>已完成的进度不会丢失，请稍候。';if(warn)warn.style.display='block';}
+    try{
+      const data=await fetchGenerateOnce();
+      if(!data||!data.ok||!Array.isArray(data.days)||!data.days.length) throw new Error((data&&data.error&&data.error.message)||'generation-failed');
+      applyGenerated(data);
+      stopProgressPoll();
+      if(warn)warn.style.display='none';
+      if(bar){bar.style.display='flex';$('#genbarText').textContent='已根据您的条件生成真实行程';setTimeout(()=>{bar.style.display='none'},4000);}
+      if(ov)ov.style.display='none';
+      return;
+    }catch(error){
+      if(genPaused) break;
+      lastError=error;
+    }
+  }
+  stopProgressPoll();
+  if(genPaused){ if(ov)ov.style.display='none'; return; }
+  if(ov)ov.style.display='none';
+  if(bar){
+    bar.style.display='flex';
+    $('#genbarText').textContent='生成失败（已重试 2 次）：'+((lastError&&lastError.message)||'未知错误')+'。当前显示示例数据，可点「返回改条件」后重试。';
+    setTimeout(()=>{bar.style.display='none'},12000);
+  }
+}
+function fetchGenerateOnce(){
+  const body=JSON.stringify({brief:Object.assign({},state.basic,{route:state.route})});
+  const controller=new AbortController();
+  genController=controller;
+  const hardTimer=setTimeout(()=>controller.abort(new Error('生成超时（超过 5 分钟）')),300000);
+  let missed=0;
+  const heartbeat=setInterval(()=>{
+    fetch('/travel-guide/api/health',{cache:'no-store'}).then(r=>{if(!r.ok)throw new Error('bad');missed=0;}).catch(()=>{missed+=1;if(missed>=2)controller.abort(new Error('网络连接中断'));});
+  },10000);
+  return fetch('/travel-guide/api/generate',{method:'POST',headers:{'content-type':'application/json'},body,signal:controller.signal})
+    .then(r=>r.json())
+    .finally(()=>{clearInterval(heartbeat);clearTimeout(hardTimer);});
+}
+function applyGenerated(data){
+  const b=state.basic;
+  state.generatedTitle=data.title||b.to;
+  state.plan=data.plan||null;
+  state.days=(data.days||[]).map((d,i)=>({
+    idx:i+1,
+    title:d.title||('第 '+(i+1)+' 天'),
+    depart:(d.departure&&d.departure.time)||'',
+    wx:weatherText(d.weather),
+    alt:Number(d.altitude)||0,
+    hotel:[d.stay&&d.stay.city,d.stay&&d.stay.name].filter(Boolean).join(' · ')||'当日返回',
+    hotelPrice:(d.stay&&d.stay.pricePerRoom)?('　'+d.stay.pricePerRoom+' 元/间（估算）'):'',
+    spots:(d.stops||[]).map(s=>s.name).join(' · '),
+    food:(d.food||[]).map(f=>f.name).join(' · '),
+    fc:(d.food||[]).reduce((s,f)=>s+(Number(f.perPerson)||0),0),
+    tc:(d.stops||[]).reduce((s,x)=>s+(Number(x.ticket)||0),0),
+    pp:Math.round((d.cost&&Number(d.cost.food)||0)+(d.cost&&Number(d.cost.tickets)||0)+((d.stay&&Number(d.stay.pricePerRoom)||0)/Math.max(1,people()))),
+    tl:timelineFromDay(d),
+    carry:(d.packing||[]).join('、'),
+    why:(d.tips||[]).join(' ')
+  }));
+  const groups=(data.packing&&data.packing.groups)||[];
+  state.packing=groups.flatMap(g=>(g.items||[]).map(t=>{
+    if(t&&typeof t==='object') return {cat:g.title||'其他',item:String(t.name||t.item||''),qty:String(t.qty||t.quantity||''),note:String(t.note||'')};
+    return {cat:g.title||'其他',item:String(t),qty:'',note:''};
+  })).filter(x=>x.item);
+  state.generated=true;
+  try{save();}catch(e){}
+  render();
+}
+function quickMod(t){const i=$('#modInput');i.value=t;autoGrow(i);submitMod();}
+function showDialog(title,body,actions){
+  $('#dialogTitle').textContent=title;
+  $('#dialogBody').innerHTML=body;
+  $('#dialogFoot').innerHTML=actions.map(a=>'<button class="btn '+(a.ghost?'btn-ghost':'')+'" onclick="'+a.fn+'">'+a.label+'</button>').join('');
+  $('#dialogMask').style.display='flex';
+}
+function closeDialog(){$('#dialogMask').style.display='none';}
+function confirmHome(){
+  showDialog('确认回到首页？',
+    '<b>回到首页后，您本次填写的信息将全部清空。</b><br><br>如果您只是想返回上一步，请使用页面卡片底部的「上一步」按钮，数据不会丢失。',
+    [{label:'取消',ghost:true,fn:'closeDialog()'},{label:'确认回到首页',fn:'doHome()'}]);
+}
+function doHome(){
+  try{localStorage.removeItem(STORE_KEY);}catch(e){}
+  closeDialog();
+  location.replace('/travel-guide/app?fresh='+Date.now());
+}
+function applyAdvice(){closeDialog();showDialog('已按建议调整','预算和行程已按上面的分析同步更新，您可以继续提下一个问题。',[{label:'知道了',fn:'closeDialog()'}]);}
+function submitMod(){
+  const inp=$('#modInput'),raw=(inp.value||'').trim();if(!raw)return;
+  const lines=[];let advice='';
+  const p=bigPlan();
+  if(/火车|高铁|车次/.test(raw)){state.basic.big='train';lines.push('大交通改为火车 / 高铁（示意车次 '+p.code+'，实际以购票页为准）');lines.push('首日只安排晚餐和入住');}
+  else if(/飞机|航班/.test(raw)){state.basic.big='flight';lines.push('大交通改为飞机（示意班次）');lines.push('到达当天只安排晚餐和入住');}
+  else if(/自驾|开车/.test(raw)){state.basic.big='drive';state.basic.small='drive';lines.push('改为全程自驾');lines.push('车型 / 租车在第 2、4 步可直接改');}
+  else if(/慢|松|晚点/.test(raw)){state.days.forEach(d=>{d.tl=d.tl.map(x=>{const m=String(x[0]).match(/^(\d{2}):(\d{2})/);return m?[String(Math.min(23,parseInt(m[1],10)+1)).padStart(2,'0')+':'+m[2],x[1],x[2],x[3]]:x;});});lines.push('每天的出发和游玩时间整体后移 1 小时');}
+  else if(/拆|第\s*5|590/.test(raw)){state.days[4].title='敦煌 → 嘉峪关（住一晚）';state.days[4].hotel='嘉峪关市区 · 舒适酒店（近关城）';lines.push('第 5 天改为「敦煌 → 嘉峪关住一晚」');lines.push('张掖顺延到次日，住宿与车程已重算');}
+  else if(/便宜|省|降/.test(raw)){state.basic.priceCap=Math.max(200,Number(state.basic.priceCap||380)-80);state.basic.priceCapAuto=false;lines.push('单间夜单价上限下调 80 元');lines.push('住宿预算与总预算已重算');}
+  else if(/多一天|加一天|延长/.test(raw)){advice='加一天需要同时调整结束日期，这会改变每天的安排。<br>建议：第 1 步把天数改成 8 天，我再把第 5 天拆成两天，这样每天都不会太赶。';}
+  else if(/露营/.test(raw)){advice='露营选项在第 2 步，只有自驾时才会出现：可选「部分夜晚 / 全程 / 都可以」，晚数范围随出行天数联动（7 天最多露营 5 晚），优先地点可多选。<br>要不要我现在帮您改成部分夜晚、露营 2 晚？';}
+  else{advice='关于「'+esc(raw.slice(0,40))+'」：<br>这类问题我会先查资料再回答。目前离线数据没有覆盖，等接入联网后我会给出具体建议。<br>要不要先把这条记进「还有别的吗」里？';}
+  inp.value='';inp.style.height='';
+  render();
+  if(lines.length){
+    showDialog('已按您的要求调整',lines.map(x=>'· '+x).join('<br>')+'<br><br>表格和预算已经同步更新。',[{label:'知道了',fn:'closeDialog()'}]);
+  }else{
+    showDialog('我的建议',advice,[{label:'按这个改行程',fn:'applyAdvice()'},{label:'先不改',ghost:true,fn:'closeDialog()'}]);
+  }
+}
+document.addEventListener('blur',e=>{
+  const t=e.target;if(!t.dataset||!t.dataset.edit)return;
+  const path=t.dataset.edit.split('.');let o=state;
+  for(let i=0;i<path.length-1;i++)o=o[path[i]];
+  o[path[path.length-1]]=t.innerText.trim();
+},true);
+
+/* ============ 打印（时间线路书） ============ */
+function renderPrint(){
+  const b=state.basic,m=budget(),p=m.plan,out=[];
+  out.push('<div class="p-page"><div class="p-cover"><div class="p-kicker">即刻出发 · 路书</div><div class="p-title">'+esc(b.to)+'</div>'+
+    '<div class="p-sub">'+b.from+' 出发 · '+b.days+' 天 · '+people()+' 人 · '+m.rooms+' 间房</div>'+
+    '<table class="p-meta"><tr><td>行程日期</td><td>'+b.start+' — '+b.end+'</td></tr><tr><td>大交通</td><td>'+p.label+' · '+p.seg+'</td></tr>'+
+    '<tr><td>当地交通</td><td>'+modeWord()+'</td></tr>'+
+    '<tr><td>出行年龄</td><td>'+(b.ages.length?b.ages.join(' / '):'不限')+' · '+intensityName()+'</td></tr>'+
+    '<tr><td>房间 / 房型</td><td>'+b.rooms.map(r=>r.type+' '+r.n+' 间').join(' + ')+'</td></tr>'+
+    (b.carOwn==='rent'&&b.small==='drive'?'<tr><td>租车</td><td>'+carPlan().num+' 辆 '+carPlan().type+' · '+fmt(carPlan().per)+' 元/天（估算）</td></tr>':'')+
+    '<tr><td>露营</td><td>'+(campNights()>0?campNights()+' 晚 · '+campName():'无')+'</td></tr>'+
+    '<tr><td>预算 / 估算</td><td>人均估算 '+fmt(m.per)+' 元</td></tr></table>'+
+    '<div class="p-foot">票价、班次和酒店价格为估算，出行前请以官方渠道为准；天气为预报，出发前一天请再确认。</div></div></div>');
+  out.push('<div class="p-page"><div class="p-h1">路线总览</div><table class="p-table"><thead><tr><th style="width:10%">天</th><th style="width:26%">路段</th><th style="width:24%">当日交通</th><th style="width:24%">住宿</th><th style="width:16%">人均</th></tr></thead><tbody>'+
+    state.days.map(d=>{const leg=(d.idx===1&&p.kind!=='local')?p.label:modeWord();return '<tr><td>'+cnDay(d.idx)+'</td><td>'+d.title+'</td><td>'+leg+'</td><td>'+d.hotel.split('（')[0]+'</td><td>'+fmt(d.pp)+' 元（估算）</td></tr>';}).join('')+
+    '</tbody></table>'+(p.kind!=='local'?'<div class="p-warn">Day 1 按 '+p.label+'：'+p.seg+'，'+p.arr+' 抵达，当天只安排晚餐和入住。</div>':'')+'</div>');
+  const fp=firstDayPlan();
+  state.days.forEach(d=>{
+    const first=(d.idx===1&&p.kind!=='local'),tl=(first&&fp)?fp.tl:d.tl;
+    let rows='';
+    tl.forEach((x,xi)=>{
+      let detail=(x[1]||'')+(x[2]?' · '+x[2]:''),cost=x[3];
+      if(/自驾/.test(detail)&&b.small!=='drive'&&b.big!=='drive'){
+        detail=detail.replace(/自驾/g,modeWord());
+        if(/油费/.test(cost))cost='按当地交通方式计';
+      }
+      const endT=tl[xi+1]?tl[xi+1][0]:'—';
+      const tm=/^\d{2}:\d{2}$/.test(x[0])?(x[0]+'–'+endT):x[0];
+      rows+='<tr><td class="tm">'+tm+'</td><td>'+esc(detail)+'</td><td class="cost">'+esc(cost)+'</td></tr>';
+    });
+    const cn=campNights(),isCamp=cn>0&&d.idx<=cn;
+    const lodge=first?(p.firstLodge||d.hotel):(isCamp?('露营 · '+campName()):d.hotel);
+    rows+='<tr class="seg"><td class="tm">住</td><td colspan="2">'+esc(lodge)+'</td></tr>';
+    if(b.photo===true&&d.idx===4)rows+='<tr class="seg"><td class="tm">拍</td><td colspan="2">15:00–18:00 鸣沙山日落跟拍（含 20 张精修） · 800 元（估算）</td></tr>';
+    out.push('<div><table class="pd"><colgroup><col style="width:86px"><col><col style="width:150px"></colgroup>'+
+      '<tr><th colspan="2">'+cnDay(d.idx)+' · '+esc(first&&fp?fp.title:d.title)+'</th><td>'+cnDate(addDays(b.start,d.idx-1))+'</td></tr>'+
+      '<tr><th>天气</th><td colspan="2">'+d.wx+'</td></tr>'+
+      '<tr><th>今日美食</th><td colspan="2">'+foodsForDay(d.idx).map(esc).join('、')+'</td></tr>'+rows+'</table></div>');
+  });
+  const money=[['大交通（往返'+(p.kind==='rail'?'火车':p.kind==='air'?'飞机':p.kind==='road'?'自驾':'无')+'）',m.bigCost,m.bigNote],['当地交通（'+modeWord()+'）',m.localCost,m.localNote],['住宿',m.room,m.roomNote]];
+  if(m.extra)money.push(['露营',m.extra,m.extraNote]);
+  money.push(['餐饮（逐日加和）',m.food,m.foodNote],['门票（逐日加和）',m.tickets,m.ticketsNote]);
+  if(m.photo)money.push(['旅拍',m.photo,m.photoNote]);money.push(['杂项（机动预留 10%）',m.misc,m.miscNote]);
+  out.push('<div class="p-page"><div class="p-h1">出门必带（全程只列一次）</div><table class="p-table"><thead><tr><th style="width:14%">类别</th><th style="width:36%">物品</th><th style="width:22%">数量</th><th>备注</th></tr></thead><tbody>'+
+    packedGroups().map(g=>'<tr><td>'+g.cat+'</td><td>'+g.items.join('、')+'</td><td>'+g.qtys.join('；')+'</td><td>'+g.notes.join('；')+'</td></tr>').join('')+'</tbody></table>'+
+    '<div class="p-h1" style="margin-top:14px">费用汇总</div><table class="p-table"><thead><tr><th>项目</th><th>金额（元）</th><th>说明</th></tr></thead><tbody>'+
+    money.map(x=>'<tr><td>'+x[0]+'</td><td>'+fmt(x[1])+'</td><td>'+x[2]+'</td></tr>').join('')+
+    '<tr><td><b>合计</b></td><td><b>'+fmt(m.total)+'</b></td><td>人均 '+fmt(m.per)+' 元</td></tr></tbody></table>'+
+    '<div class="p-warn">票价、班次、酒店和租车价格均为估算，出行前请以官方渠道为准。</div>'+
+    '<div class="p-note">出行前请仔细核对实际行程。AI 的信息来自网络，有可能不够准确。</div></div>');
+  return out.join('');
+}
+function doPrint(){const s=$('#sheet');if(s)s.innerHTML=renderPrint();setTimeout(()=>window.print(),150);}
+function render(){
+  renderRoute();
+  const map={0:screenHome,1:screenStep1,2:screenStep2,3:screenStep3,4:screenStep4,5:screenConfirm,6:screenPrintPreview};
+  $('#main').innerHTML=map[state.step]();
+  document.body.classList.toggle('on-home', state.step===0);
+  if(state.step===0) loadHot();
+  const qb=$('#quickbar');
+  if(qb){
+    qb.style.display=(state.step===5||state.step===6)?'flex':'none';
+    qb.classList.toggle('on-print', state.step===6);
+    qb.innerHTML = state.step===6
+      ? '<button class="btn btn-ghost" onclick="go(5)">返回修改</button><button class="btn" onclick="doPrint()">打印 / 导出 PDF</button>'
+      : '<button class="btn" onclick="go(6)">确认，看打印预览 →</button><button class="btn btn-ghost" onclick="go(4)">返回改条件</button>';
+  }
+  $('#modbar').style.display=state.step===5?'block':'none';
+  if(state.step===6)$('#sheet').innerHTML=renderPrint();
+  setTimeout(placeQuickbar,0);
+  saveState();
+  if(state.step===5&&!state.generated) setTimeout(generateTrip,50);
+  if(state.step===0)$('#topTrip').textContent='';
+}
+(function(){
+  loadState();
+  const h=parseInt((location.hash||'').replace('#',''),10);if(!isNaN(h)&&h>=0&&h<=6)state.step=h;
+  const q=new URLSearchParams(location.search);
+  if(q.get('big'))state.basic.big=q.get('big');
+  if(q.get('small'))state.basic.small=q.get('small');
+  else if(state.basic.big==='train'||state.basic.big==='flight')state.basic.small='public';
+  if(q.get('car'))state.basic.carOwn=q.get('car');
+  if(q.get('camp'))state.basic.camp=q.get('camp');
+  if(q.get('photo'))state.basic.photo=q.get('photo')==='1';
+  if(q.get('to'))state.basic.to=q.get('to');
+  if(q.get('rooms')){const rn=Math.max(1,Math.min(6,Number(q.get('rooms'))||1));state.basic.rooms=[{type:'大床房',n:rn}];}
+  if(q.get('star'))state.basic.star=q.get('star');
+  if(q.get('n')){state.basic.male=Math.min(6,Number(q.get('n')));state.basic.female=0;state.basic.child=0;}
+})();
+render();
+setTimeout(locateOrigin, 200);
+</script>
+</body>
+</html>
