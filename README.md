@@ -141,9 +141,12 @@ No account, no telemetry, no key of its own.
 This plugin is built around real trip-planning habits, so feedback is genuinely welcome — including "this is not how I would plan it".
 
 - Open an issue on [GitHub](https://github.com/Yoki-Wang/dsh-travel-guide/issues) with the destination, the step and a screenshot. Tell us **what you expected** and **what you got**.
+- Or email the author directly: **ado_yoki@163.com**.
 - If a well-known driving route is missing from the built-in list, send the route name and its usual stops — we will add it.
 - Feature requests, complaints about the UI, and "AI planned something unreasonable" reports are all useful.
 
 ## License
 
 MIT. See [LICENSE](LICENSE).
+
+Copyright © 2026 **Yoki-Wang** · <ado_yoki@163.com>

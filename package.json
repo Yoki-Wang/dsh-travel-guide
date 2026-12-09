@@ -33,5 +33,14 @@
       "platform": "web",
       "immediately": true
     }
+  },
+  "author": "Yoki-Wang <ado_yoki@163.com>",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Yoki-Wang/dsh-travel-guide.git"
+  },
+  "homepage": "https://github.com/Yoki-Wang/dsh-travel-guide#readme",
+  "bugs": {
+    "url": "https://github.com/Yoki-Wang/dsh-travel-guide/issues"
   }
 }

@@ -141,9 +141,17 @@ scripts/secret-scan.mjs     扫描疑似密钥
 这个插件是按真实出行习惯做出来的，非常欢迎把您的想法丢过来——包括「你们的规划方式不对」。
 
 - 在 [GitHub Issues](https://github.com/Yoki-Wang/dsh-travel-guide/issues) 提 issue：写清目的地、卡在第几步、附截图，并说明**你期望什么**和**实际得到什么**。
+- 也可以直接邮件联系作者：**ado_yoki@163.com**。
 - 发现某条知名自驾路线不在内置列表里？把路线名和它通常的停靠点发来，我们会加进去。
 - 功能建议、UI 吐槽、「AI 排得不合理」的案例，都很有用。
+
+## 版权与联系
+
+- 版权人：**Yoki-Wang**
+- 联系方式：**ado_yoki@163.com**
 
 ## 许可证
 
 MIT，见 [LICENSE](LICENSE)。
+
+Copyright © 2026 **Yoki-Wang** · <ado_yoki@163.com>
