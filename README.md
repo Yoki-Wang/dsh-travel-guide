@@ -2,83 +2,94 @@
 
 [中文](README.zh.md) | English
 
-A [DeepSeek Harness](https://github.com/deepseek-ai) plugin that turns a rough trip idea into an **executable, day-by-day itinerary**, then prints it as an A4 PDF you can carry.
+A [DeepSeek Harness](https://github.com/deepseek-ai) plugin that turns a rough trip idea into an **executable, day-by-day itinerary**, then prints it as an A4 road book you can carry.
 
 Built for domestic travel in mainland China, Hong Kong, Macao and Taiwan.
 
 > 价格为估算，出行前请核实。The planner is a starting point for a human decision, not a booking engine.
 
-## Why this exists
+**Current version: `v0.5.0` (first production release)** — the page, the generation pipeline and the print sheet are now wired end to end, and you can actually plan a real trip with it.
 
-Travel advice on the internet is either an endless vlog recap or a list of "must-see spots". What you actually need at 6 a.m. on day three is a line that says: *leave at 07:30 because the drive is 2.5 hours, the pass closes in snow, tickets are ¥100 each, lunch costs about ¥60 a head, and tonight you sleep in town X.*
+## What it does
 
-即刻出发 produces exactly that, one day at a time, and lets you fix any line before it goes on paper.
+You type a destination (a city, a province, a region or a well-known driving loop), answer four short steps, and the plugin generates a real itinerary on the fly: which road to take, when to leave, what to see, how much the tickets cost, what to eat, where to sleep, what the weather will be, and what to pack.
 
-## The five steps
+It is not a static demo. The 0.5.0 page calls the host's generation API and fills the itinerary with freshly generated content.
 
-| Step | What you get |
+## The four steps + itinerary
+
+| Step | What you fill in |
 | --- | --- |
-| 1. 基础信息 | One page, four groups. **Where and when**: origin, destination, start/end date, exact days or a range. **Who and how you sleep**: men / women / children, couples, room count computed the PRD way (couples get their own room, same-sex pairs share). **How you go**: big transport (local / drive / flight / train), local transport (public / public+taxi / drive / charter), car fuel or EV range, camping nights and site preference, free-highway toggle. **Where you stay and who is travelling**: star rating and price ceiling with a priority switch, multi-select ages (senior / middle / youth / child), intensity, photo shoot, disposable items, free text. Only the destination is required. |
-| 2. Skeleton | One plan for a fixed day count, two for a range. Per-leg distance, driving time, highest overnight altitude, the town you sleep in, warnings, and a call-out when a leg breaks your intensity cap or a senior night sits above 2500 m. |
-| 3. Days | A ticket per day: departure time with a reason, weather, overnight altitude, transport with cost, attractions with ticket prices and visit length, meals with per-person cost, lodging with room count and why, what to carry, and a running day cost. Every line is editable; lock a day to protect it; confirm when it reads right. A timeline rail on the left shows each day's state. |
-| 4. Packing | A grouped checklist plus the disposable items computed from your own choices (`days × people`). Checked state survives a reload, and the line strikes through as you tick. |
-| 5. Summary | Total and per-person budget by category, travel reminders (ages, intensity, every night above 2500 m), a day-by-day table, and a print button that opens an A4 road book. |
+| 1. 基础信息 | Origin (auto-detected to city/district level, fallback = destination), destination **with multi-destination support** (space / comma / 顿号 separated, plus first-stop / last-stop pickers), start and end date (each with a **我还没想好** button), number of days |
+| 2. 交通与露营 | Big transport (skipped automatically when origin = destination), **目的地出行方式**, fuel / EV / hybrid range, camping mode with multi-select camping sites, camping nights bound to the trip length (7 days ⇒ at most 5 camping nights), **都可以** options that hand the decision to the AI |
+| 3. 住宿与同行 | Hotel star / price ceiling with a priority switch, **price reference that adapts to the destination's city tier**, travel ages (with **没想好** = no restriction), intensity, photo shoot, disposable items (with **我不带一次性用品**) |
+| 4. 人数与房型 | **出行几人没想好** (defaults to 2 people), men / women / children, room configuration **validated against capacity** (a double room holds 2 adults + 1 child), one-click auto room allocation |
 
-### Crowd and intensity change the answers
+Then:
 
-- **老年 / 中年 / 青年 / 小孩** are multi-select; including 老年 caps the daily drive at 250 km, forbids late driving, and turns every night above 2500 m into a warning block with symptoms, what to do that night, and when to descend.
-- **青年** biases toward student tickets, hostels and public transport; **小孩** lowers the default intensity; **上班族** keeps the itinerary inside a leave request.
-- **休闲游 / 可紧可松 / 特种兵旅行** sets the daily distance and driving ceiling and the number of stops. When the ages and the intensity disagree, the ages win, and the page says which rule it applied.
+- **Itinerary page** — a 7:5 two-column overview (route at a glance + budget), a floating composer for changes, and one detailed table per day: weather, today's plan, today's food, lodging, and an hour-by-hour timeline with **time / content / cost** columns.
+- **Print preview** — an A4 road book: cover, route overview, every day, packing list (merged by category), and a disclaimer.
 
-### Look and feel
+## Highlights
 
-Monochrome and quiet, after the Tencent Hunyuan site: `#f9f9f9` paper, `#1a1a1a` ink, hairline borders, Inter / PingFang, tabular numbers. The only decorations are functional — the road-style progress rail, the ticket notches and `DAY 03` badge on each day, the confirmed stamp, and the 200 ms strike-through when you tick a packing item. All motion respects `prefers-reduced-motion`.
+- **Real generation** — `POST /travel-guide/api/generate` builds the route skeleton, then each day, then the packing list, then enriches every day with a live weather forecast. Progress is pollable (`/api/progress`) and the loading dialog shows which day is being written.
+- **Mature driving routes** — 30+ built-in loops (川西大环线 / 青甘大环线 / 川藏南线 / 独库公路 / 海南环岛 / 甘南川北 …), each with its cities and signature sights. Unknown route names are analysed online by the model and cached.
+- **Destination validation** — cities, provinces, region aliases (川渝 = 四川 + 重庆, 云贵川 = 云南 + 贵州 + 四川, 江浙沪 …) and route names are all accepted. Anything that cannot be resolved blocks the next step instead of silently producing nonsense.
+- **Hot destinations** — the home page tries to fetch a live list from a travel site and falls back to a built-in list when the network is unavailable.
+- **Ticket timing** — every ticketed sight says whether it must be booked days in advance, bought on site, or reserved for free.
+- **Inputs are validated** — past dates are rejected, days must be 1–30, room capacity is checked, and the itinerary cannot be generated from empty or garbage destinations.
+- **Nothing is lost** — form state, generated itinerary and the current step are persisted in `localStorage`; the 🏠 button next to the logo clears everything and reloads the page (so a new version is picked up).
+- **Typography** — ships with Noto Sans SC (Source Han Sans) as a variable font, so the layout looks the same on machines without a Chinese font installed.
 
 ## Install
 
 1. Copy or clone this directory somewhere on the machine that runs DeepSeek Harness.
 2. Open **Plugins → Add plugin** in the Harness Web GUI and choose the `dsh-travel-guide` directory.
-3. Enable the bundle. A **即刻出发** icon appears in the sidebar's panel row, beside Plugins and Schedules.
-4. Click it. The page opens in the main panel, beside the conversation.
+3. Enable the bundle. A **即刻出发** icon appears in the sidebar's panel row.
+4. Click it. The page opens in the main panel.
 
 Requirements:
 
 - A default model configured in **Settings → Models**. The plugin borrows it; there is no second API key.
-- Network access for the weather lookup (open-meteo, no key). Without it, days still generate and the weather strip says why it is empty.
+- Network access for generation, weather and geocoding. Without it the plugin says what failed and keeps the sample trip visible.
 
 ## How it works
 
 ```
-Browser (client.js)                      Host (index.js)
-┌─────────────────────────┐   fetch    ┌──────────────────────────────┐
-│ main-panel page          │ ─────────► │ POST /travel-guide/api/*     │
-│ 5-step wizard, print     │            │  /skeleton  /day  /packing   │
-│ state in localStorage    │ ◄───────── │  /weather                    │
-└─────────────────────────┘   JSON     └──────────────┬───────────────┘
-                                                      │
-                                    ctx.llm.stream ───┤ user's default model
-                                    open-meteo ───────┤ free forecast API
+Browser (client.js)                     Host (index.js + lib/)
+┌──────────────────────────┐   fetch   ┌────────────────────────────────┐
+│ iframe → /travel-guide/app│ ────────► │ POST /travel-guide/api/generate │
+│ wizard, itinerary, print  │           │ GET  /health /progress /hot     │
+│ state in localStorage     │ ◄──────── │      /route /validate /locate   │
+└──────────────────────────┘   JSON    └───────────────┬────────────────┘
+                                                        │
+                                      ctx.llm.stream ───┤ user's default model
+                                      open-meteo ───────┤ free forecast API
+                                      Nominatim ────────┤ reverse geocoding
 ```
 
-- The page talks to its own package's host half over a local HTTP prefix route (`webServer.register`), so no RPC plumbing, no extra server, no iframe. It inherits the host theme, light/dark mode and layout.
-- Generation runs through `ctx.llm.stream` with the user's default model, asking for strict JSON against a fixed schema. The host normalizes every field before the page sees it, and retries once when the model returns prose instead of JSON.
-- Weather comes from [open-meteo](https://open-meteo.com) using coordinates supplied by the itinerary itself, with a geocoder fallback. Outside the ~16-day forecast window the plugin says so instead of inventing a forecast.
-- Ticket, hotel and restaurant prices are model estimates. Every one is labelled, and the print sheet carries the disclaimer.
+- `index.js` serves the page (`web/app.html`), the bundled font (`/travel-guide/fonts/*`) and the JSON API from the plugin's own host half — no extra server.
+- `web/app.html` is the whole UI: design-system CSS, wizard, itinerary, print sheet and the request/AI dialog.
+- Generation asks the model for strict JSON against a fixed schema; the host normalizes every field before the page sees it, and retries when the model returns invalid JSON.
+- Weather comes from [open-meteo](https://open-meteo.com), with a built-in coordinate table for common small towns (康定 / 新都桥 / 丹巴 / 四姑娘山镇 …) and a geocoder fallback. Outside the ~16-day window it explains why instead of inventing a forecast.
+- Ticket, hotel and restaurant prices are model estimates; the page and the print sheet both label them **（估算）**.
 
 ## API (for development)
 
-The prefix route is `/travel-guide/api`. All generation routes are `POST` with a JSON body.
+Base prefix: `/travel-guide/api`.
 
 ```bash
 curl -s http://127.0.0.1:PORT/travel-guide/api/health
+curl -s http://127.0.0.1:PORT/travel-guide/api/hot
+curl -s "http://127.0.0.1:PORT/travel-guide/api/validate?name=川渝"
+curl -s "http://127.0.0.1:PORT/travel-guide/api/route?name=新疆环线"
+curl -s "http://127.0.0.1:PORT/travel-guide/api/locate"
+curl -s http://127.0.0.1:PORT/travel-guide/api/progress
 
-curl -s -X POST http://127.0.0.1:PORT/travel-guide/api/skeleton \
+curl -s -X POST http://127.0.0.1:PORT/travel-guide/api/generate \
   -H 'content-type: application/json' \
-  -d '{"brief":{"destination":"川西大环线","origin":"成都","startDate":"2026-12-20","daysMin":5,"daysMax":5,"peopleTotal":2,"peopleMale":1,"peopleFemale":1,"transport":"self-drive","fuel":"gas","budget":4000}}'
-
-curl -s -X POST http://127.0.0.1:PORT/travel-guide/api/weather \
-  -H 'content-type: application/json' \
-  -d '{"city":"四姑娘山镇","date":"2026-12-16","lat":30.99,"lon":102.83}'
+  -d '{"brief":{"destination":"川西小环线","origin":"成都","start":"2026-12-16","days":3,"male":1,"female":1,
+"big":"drive","small":"drive","car":"fuel","fuelRange":600,"star":"三星","priceCap":380,"conflict":"price","ages":["中年","青年"],"intensity":"balanced"}}'
 ```
 
 `PORT` is the port of your Harness Web GUI.
@@ -86,53 +97,52 @@ curl -s -X POST http://127.0.0.1:PORT/travel-guide/api/weather \
 ## Files
 
 ```
-index.js              Host entry: registers the local API prefix
-lib/routes.js         Route dispatch, POST body handling, sample trip read
-lib/plan.js           Skeleton / day / packing generation + normalization
-lib/prompts.js        Chinese prompts and JSON schemas
-lib/llm.js            Model access, JSON repair, reasoning-budget fallback
-lib/weather.js        open-meteo forecast + geocoding fallback
-lib/brief.js          Brief normalization, room math, prompt summary
-client.js             The whole page: wizard, editors, print sheet
-locale/*.json         Plugin title and description for Plugin Manager
-docs/DETAIL.md        The bundle's detail document
-examples/sample-trip.json  A complete generated trip used by 载入示例 and 导入 JSON
-scripts/render-check.mjs  Render smoke test: fails if any component leaves the panel blank
-scripts/secret-scan.mjs  Fails when a tracked file contains a token-shaped string
-.github/workflows/check.yml  Syntax, manifest, render and secret checks for pushes
+index.js                     Host entry: page, font and API routes
+lib/routes.js                Route dispatch + generation/fetch orchestration
+lib/plan.js                  Skeleton / day / packing generation + normalization
+lib/prompts.js               Prompts and JSON schemas (destination hard constraints)
+lib/llm.js                   Model access, JSON repair, reasoning-budget fallback
+lib/weather.js               open-meteo forecast + coordinate table + geocoding
+lib/brief.js                 Brief normalization, room math, prompt summary
+client.js                    Client shell: registers the main-panel page
+web/app.html                 The whole UI (design system, wizard, itinerary, print)
+web/fonts/NotoSansSC-VF.ttf  Bundled variable font (Source Han Sans)
+examples/sample-trip.json    Sample trip used by the demo/fallback
+scripts/render-check.mjs     Render smoke test
+scripts/secret-scan.mjs      Rejects token-shaped strings in tracked files
 ```
-
-## Sample trip
-
-`examples/sample-trip.json` is a real, complete 5-day 川西大环线 itinerary generated by this plugin through its own API: route skeleton, five day cards, and the packing list. It is what the page looks like when everything is filled in.
-
-Two ways to use it:
-
-- Click **载入一份示例行程** on the first step. The page loads it straight from the package. Nothing is sent to the model.
-- Or, on the last step, use **导入 JSON** and pick the file. A trip you exported earlier imports the same way.
 
 ## Data and privacy
 
-Trip state lives in the browser's `localStorage` and can be exported as JSON. The plugin sends nothing anywhere except:
+Trip state lives in the browser's `localStorage`. Nothing is uploaded except:
 
-- the model request (to whatever provider your default model uses), and
-- the forecast and geocoding lookups (open-meteo / Nominatim) with a city name and date.
+- the model request (to the provider of your default model), and
+- forecast / geocoding / IP-location lookups (open-meteo, Nominatim, ipwho.is / pconline) with a city name, date or IP.
 
 No account, no telemetry, no key of its own.
 
 ## Limits
 
-- Ticket prices, opening hours and restaurant prices are estimates; check them before you go.
-- Weather is a forecast only within roughly 16 days.
-- No booking, no live inventory, no embedded map, no multi-user editing. Flight/train lookup is not built in either; ask for it in the itinerary (the model will suggest times and prices, marked as estimates).
-- The UI is Chinese-only for now; the plugin metadata ships in English and Chinese.
+- Ticket prices, opening hours and hotel/restaurant prices are **estimates**; verify before you go.
+- Weather is only available within roughly 16 days of today.
+- No booking, no live inventory, no map tiles. Driving distance is estimated unless you plug in a map API yourself.
+- Generation takes roughly **1–3 minutes** depending on the model; the dialog shows progress and retries on connection loss.
+- The UI is Chinese-only for now (the plugin metadata ships in English and Chinese).
 
 ## Roadmap
 
-- Day-level "swap this stop for a similar one" quick action.
-- Optional Amap/Tencent key for real driving distance, tolls and charging stations.
+- **Next version: a multilingual edition for foreign visitors travelling in China** — English (and more) UI, international payment / SIM / visa notes, and itineraries written for travellers who do not read Chinese.
+- Day-level "swap this stop for a similar one" action.
+- Optional Amap / Tencent map key for real driving distance, tolls and charging stations.
 - Share a read-only itinerary link.
-- English UI.
+
+## Feedback and feature requests
+
+This plugin is built around real trip-planning habits, so feedback is genuinely welcome — including "this is not how I would plan it".
+
+- Open an issue on [GitHub](https://github.com/Yoki-Wang/dsh-travel-guide/issues) with the destination, the step and a screenshot. Tell us **what you expected** and **what you got**.
+- If a well-known driving route is missing from the built-in list, send the route name and its usual stops — we will add it.
+- Feature requests, complaints about the UI, and "AI planned something unreasonable" reports are all useful.
 
 ## License
 
