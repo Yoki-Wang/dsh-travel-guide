@@ -520,7 +520,7 @@ function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').repl
 const state={
   step:0,
   basic:{
-    from:'',to:'青甘大环线',start:addDays(today(),1),end:addDays(today(),7),days:7,destFirst:'',destLast:'',destFirstUnknown:false,destLastUnknown:false,startUnknown:false,endUnknown:false,
+    from:'',fromSource:'',fromAt:0,to:'青甘大环线',start:addDays(today(),1),end:addDays(today(),7),days:7,destFirst:'',destLast:'',destFirstUnknown:false,destLastUnknown:false,startUnknown:false,endUnknown:false,
     male:1,female:1,child:0,
     rooms:[{type:'大床房',n:1}],roomsAuto:true,
     big:'local',small:'drive',carOwn:'own',car:'fuel',evRange:500,fuelRange:1000,
@@ -786,7 +786,7 @@ function budget(){
     extra,extraNote:cn>0?('露营 '+cn+' 晚 · '+campName()+' · '+Math.ceil(n/2)+' 顶 × '+fmt(campFee())+' 元'):'',
     food,foodNote:'逐日餐标加和 '+fmt(foodPer())+' 元/人 × '+n+' 人（各天不同）',
     tickets,ticketsNote:'逐日门票加和 '+fmt(ticketPer())+' 元/人 × '+n+' 人',
-    photo,photoNote:photo?'鸣沙山日落跟拍半天（估算，含 20 张精修）':'',
+    photo,photoNote:photo?'旅拍半天（估算，含 20 张精修）':'',
     misc,miscNote:'机动预留 10%，应对临时开销',
     total,per:Math.round(total/n),rooms,nights:nn,avg:hotelAvg(),plan:p,cn};
 }
@@ -885,22 +885,35 @@ function loadState(){
     }
   }catch(e){}
 }
+function relocateOrigin(){
+  state.basic.from = '';
+  state.basic.fromSource = '';
+  state.basic.fromAt = 0;
+  locateTried = false;
+  locateOrigin();
+}
 function locateOrigin(){
-  if(locateTried) return;
-  locateTried = true;
   const b = state.basic;
-  if(b.from) return;
-  const apply = (city) => { if(!city) return false; b.from = city; render(); return true; };
+  // 用户手动改过出发地，就永远尊重用户的选择
+  if(b.fromSource === 'manual') return;
+  const apply = (city, source) => {
+    if(!city) return false;
+    b.from = city;
+    b.fromSource = source;
+    b.fromAt = Date.now();
+    render();
+    return true;
+  };
   const askBrowser = () => new Promise((res, rej) => {
     if(!navigator.geolocation) return rej(new Error('no-geolocation'));
-    navigator.geolocation.getCurrentPosition(res, rej, { timeout: 4000, maximumAge: 600000 });
+    navigator.geolocation.getCurrentPosition(res, rej, { timeout: 4000, maximumAge: 300000 });
   });
   askBrowser()
     .then(pos => fetch('/travel-guide/api/locate/geo?lat=' + pos.coords.latitude + '&lon=' + pos.coords.longitude).then(r => r.json()))
-    .then(d => { if(!(d && d.ok && d.text)) throw new Error('reverse-failed'); apply(d.text); })
+    .then(d => { if(!(d && d.ok && d.text)) throw new Error('reverse-failed'); apply(d.text, 'gps'); })
     .catch(() => fetch('/travel-guide/api/locate').then(r => r.json())
-      .then(d => { if(!(d && d.ok && (d.text || d.city))) throw new Error('ip-failed'); apply(d.text || d.city); })
-      .catch(() => { if(!b.from){ b.from = b.to; render(); } }));
+      .then(d => { if(!(d && d.ok && (d.text || d.city))) throw new Error('ip-failed'); apply(d.text || d.city, 'ip'); })
+      .catch(() => { if(!b.from){ b.from = b.to; b.fromSource = 'fallback'; render(); } }));
 }
 function loadHot(){
   const box=$('#heroQuick');
@@ -964,7 +977,7 @@ function dateBox(id,val,fn){
 function screenStep1(){
   const b=state.basic;
   const list=destList();
-  let z='<div class="f"><label>出发地</label><input value="'+esc(b.from)+'" placeholder="自动定位中…" onchange="setBasic(\'from\',this.value)"></div>'+
+  let z='<div class="f"><label>出发地</label><input value="'+esc(b.from)+'" placeholder="自动定位中…" onchange="setBasic(\'from\',this.value)"><div class="tip">'+(b.fromSource==='manual'?'您手动填写的出发地':'自动定位（'+(b.fromSource==='gps'?'精确定位':b.fromSource==='fallback'?'未定位':'IP 定位，可能受运营商出口影响')+'），不准可直接改')+(b.fromSource==='ip'?'　<a href="javascript:relocateOrigin()">重新定位</a>':'')+'</div></div>'+
     '<div class="f full"><label>目的地（支持多个目的地，用空格、逗号隔开）</label><input value="'+esc(b.to)+'" placeholder="如：成都 重庆 西安（空格 / 逗号 / 顿号分隔）" onchange="setBasic(\'to\',this.value)"></div>'+
     (state.route?'<div class="f full"><div class="mini-note blue">已识别为成熟路线「'+state.route.name+'」：途经 '+state.route.cities.join(' · ')+'；规划会沿这条路线走。</div></div>':'');
   if(list.length>=2){
@@ -1053,7 +1066,7 @@ function screenStep3(){
       '<button class="chip '+(b.noItems?'on':'')+'" onclick="toggleNoItems()">我不带一次性用品</button></div></div>'+
     '<div class="f full"><label>还有别的吗（忌口 / 想拍什么…）</label><textarea placeholder="选填，例如：食物不能太辣，尽量不要走路，少换酒店等" onchange="setBasic(\'other\',this.value)">'+esc(b.other)+'</textarea></div>';
   if(b.ages.indexOf('老年')>=0&&b.intensity==='packed')z+='<div class="mini-note">同行有老年人，我按安全优先把单日车程压到 250 km 内，「特种兵旅行」的部分会自动让步。</div>';
-  if(b.photo===true)z+='<div class="mini-note blue">已安排旅拍：第 4 天 15:00–18:00 鸣沙山日落跟拍半天（800 元估算，含 20 张精修）。</div>';
+  if(b.photo===true)z+='<div class="mini-note blue">已安排旅拍：半天跟拍（800 元估算，含 20 张精修）。具体落在哪一天、在哪个点，会按您选的路线在行程里安排。</div>';
   return qCard(3,'住得怎么样、同行是谁','预算不用填，我按您的选择直接算。看到高了随时让我调。',z,true);
 }
 function roomRows(){
@@ -1197,6 +1210,7 @@ function setBasic(k,v,rerender){
   else if(k==='photoLabel')b.photo=v==='需要'?true:v==='都可以'?'auto':false;
   else if(k==='star'){b.star=v;b.priceCap=v==='不限'?'':starAvg(v);b.priceCapAuto=true;}
   else if(k==='to'){b.to=v;state.route=null;clearTimeout(window.__routeTimer);window.__routeTimer=setTimeout(()=>checkRoute(v),400);}
+  else if(k==='from'){b.from=v;b.fromSource='manual';b.fromAt=Date.now();}
   else b[k]=v;
   if(rerender)render();
 }
@@ -1451,7 +1465,7 @@ function renderPrint(){
     const cn=campNights(),isCamp=cn>0&&d.idx<=cn;
     const lodge=first?(p.firstLodge||d.hotel):(isCamp?('露营 · '+campName()):d.hotel);
     rows+='<tr class="seg"><td class="tm">住</td><td colspan="2">'+esc(lodge)+'</td></tr>';
-    if(b.photo===true&&d.idx===4)rows+='<tr class="seg"><td class="tm">拍</td><td colspan="2">15:00–18:00 鸣沙山日落跟拍（含 20 张精修） · 800 元（估算）</td></tr>';
+    if(b.photo===true&&d.idx===4)rows+='<tr class="seg"><td class="tm">拍</td><td colspan="2">旅拍跟拍半天（含 20 张精修） · 800 元（估算）</td></tr>';
     out.push('<div><table class="pd"><colgroup><col style="width:86px"><col><col style="width:150px"></colgroup>'+
       '<tr><th colspan="2">'+cnDay(d.idx)+' · '+esc(first&&fp?fp.title:d.title)+'</th><td>'+cnDate(addDays(b.start,d.idx-1))+'</td></tr>'+
       '<tr><th>天气</th><td colspan="2">'+d.wx+'</td></tr>'+

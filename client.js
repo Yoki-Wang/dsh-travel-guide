@@ -21,6 +21,8 @@ window.__ModuleLoader__.load({
       }, h('iframe', {
         src: APP_URL,
         title: '即刻出发',
+        allow: 'geolocation; clipboard-write',
+        allowfullscreen: false,
         style: {
           position: 'absolute',
           inset: '0',
