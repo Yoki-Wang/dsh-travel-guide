@@ -778,7 +778,7 @@ function budget(){
   }
   const cn=campNights(),sleepNights=Math.max(0,nn-cn);
   const room=rooms*sleepNights*hotelAvg(),extra=campCost();
-  const food=foodPer()*n,tickets=ticketPer()*n,photo=b.photo===true?800:0;
+  const food=foodPer()*n,tickets=ticketPer()*n,photo=b.photo===true?499:0;
   const misc=Math.round((bigCost+localCost+room+extra+food+tickets+photo)*0.1);
   const total=bigCost+localCost+room+extra+food+tickets+photo+misc;
   return{bigCost,bigNote,localCost,localNote,room,
@@ -1066,7 +1066,7 @@ function screenStep3(){
       '<button class="chip '+(b.noItems?'on':'')+'" onclick="toggleNoItems()">我不带一次性用品</button></div></div>'+
     '<div class="f full"><label>还有别的吗（忌口 / 想拍什么…）</label><textarea placeholder="选填，例如：食物不能太辣，尽量不要走路，少换酒店等" onchange="setBasic(\'other\',this.value)">'+esc(b.other)+'</textarea></div>';
   if(b.ages.indexOf('老年')>=0&&b.intensity==='packed')z+='<div class="mini-note">同行有老年人，我按安全优先把单日车程压到 250 km 内，「特种兵旅行」的部分会自动让步。</div>';
-  if(b.photo===true)z+='<div class="mini-note blue">已安排旅拍：半天跟拍（800 元估算，含 20 张精修）。具体落在哪一天、在哪个点，会按您选的路线在行程里安排。</div>';
+  if(b.photo===true)z+='<div class="mini-note blue">已安排旅拍：半天跟拍（499 元估算，含 20 张精修）。具体落在哪一天、在哪个点，会按您选的路线在行程里安排。</div>';
   return qCard(3,'住得怎么样、同行是谁','预算不用填，我按您的选择直接算。看到高了随时让我调。',z,true);
 }
 function roomRows(){
@@ -1465,7 +1465,7 @@ function renderPrint(){
     const cn=campNights(),isCamp=cn>0&&d.idx<=cn;
     const lodge=first?(p.firstLodge||d.hotel):(isCamp?('露营 · '+campName()):d.hotel);
     rows+='<tr class="seg"><td class="tm">住</td><td colspan="2">'+esc(lodge)+'</td></tr>';
-    if(b.photo===true&&d.idx===Math.max(1,Math.ceil(state.basic.days/2)))rows+='<tr class="seg"><td class="tm">拍</td><td colspan="2">旅拍跟拍半天（含 20 张精修） · 800 元（估算）</td></tr>';
+    if(b.photo===true&&d.idx===Math.max(1,Math.ceil(state.basic.days/2)))rows+='<tr class="seg"><td class="tm">拍</td><td colspan="2">旅拍跟拍半天（含 20 张精修） · 499 元（估算）</td></tr>';
     out.push('<div><table class="pd"><colgroup><col style="width:86px"><col><col style="width:150px"></colgroup>'+
       '<tr><th colspan="2">'+cnDay(d.idx)+' · '+esc(first&&fp?fp.title:d.title)+'</th><td>'+cnDate(addDays(b.start,d.idx-1))+'</td></tr>'+
       '<tr><th>天气</th><td colspan="2">'+d.wx+'</td></tr>'+

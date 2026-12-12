@@ -8,7 +8,17 @@ Built for domestic travel in mainland China, Hong Kong, Macao and Taiwan.
 
 > 价格为估算，出行前请核实。The planner is a starting point for a human decision, not a booking engine.
 
-**Current version: `v0.5.0` (first production release)** — the page, the generation pipeline and the print sheet are now wired end to end, and you can actually plan a real trip with it.
+**Current version: `v0.5.1` (first production release)** — the page, the generation pipeline and the print sheet are now wired end to end, and you can actually plan a real trip with it.
+
+## Screenshots
+
+![Itinerary page](docs/screenshots/confirm.png)
+
+*The generated itinerary: route at a glance, budget, and the per-day plan.*
+
+![Print preview](docs/screenshots/print.png)
+
+*The printable A4 road book: cover, route overview, every day, packing list.*
 
 ## What it does
 
