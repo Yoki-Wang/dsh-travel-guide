@@ -529,7 +529,7 @@ const state={
     carFix:{num:null,type:'',per:''},
     camp:'none',campMax:1,campMin:1,campRun:1,campPrefs:['base'],campPrefAuto:false,campNightsAuto:false,freeHighway:false,
     star:'三星',priceCap:380,priceCapAuto:true,conflict:'price',
-    ages:['中年','青年'],intensity:'balanced',photo:false,noItems:false,peopleUnknown:false,
+    ages:['中年','青年'],intensity:'balanced',photo:false,noItems:false,peopleUnknown:false,stayMode:'hotel',
     dis:{underwear:true,socks:true,wipes:false,mattress:false,mats:false},
     other:''
   },
@@ -779,12 +779,13 @@ function budget(){
     localNote=(b.carOwn==='rent'?('租车 '+c.num+' 辆 '+c.type+' × '+fmt(c.per)+' 元/天 × '+b.days+' 天'+(c.fixed?'（您改的）':'（按人数预估，可改）')):'自有车，无租车费')+' + '+(b.car==='ev'?'电费':b.car==='hybrid'?'油电费':'油费 / 过路费')+'约 '+fmt(fuelCost)+' 元（'+Math.round(totalKm)+' km × '+perKm+' 元/km 估算）';
   }
   const cn=campNights(),sleepNights=Math.max(0,nn-cn);
-  const room=rooms*sleepNights*hotelAvg(),extra=campCost();
+  const friendsStay=state.basic.stayMode==='friends';
+  const room=friendsStay?0:rooms*sleepNights*hotelAvg(),extra=campCost();
   const food=foodPer()*n,tickets=ticketPer()*n,photo=b.photo===true?499:0;
   const misc=Math.round((bigCost+localCost+room+extra+food+tickets+photo)*0.1);
   const total=bigCost+localCost+room+extra+food+tickets+photo+misc;
   return{bigCost,bigNote,localCost,localNote,room,
-    roomNote:rooms+' 间 × '+sleepNights+' 晚 × '+fmt(hotelAvg())+' 元（'+b.star+(b.priceCap!==''&&b.conflict!=='star'?' / 上限 '+fmt(b.priceCap):'')+'）',
+    roomNote:friendsStay?'住亲友家，不计房费':rooms+' 间 × '+sleepNights+' 晚 × '+fmt(hotelAvg())+' 元（'+b.star+(b.priceCap!==''&&b.conflict!=='star'?' / 上限 '+fmt(b.priceCap):'')+'）',
     extra,extraNote:cn>0?('露营 '+cn+' 晚 · '+campName()+' · '+Math.ceil(n/2)+' 顶 × '+fmt(campFee())+' 元'):'',
     food,foodNote:'逐日餐标加和 '+fmt(foodPer())+' 元/人 × '+n+' 人（各天不同）',
     tickets,ticketsNote:'逐日门票加和 '+fmt(ticketPer())+' 元/人 × '+n+' 人',
@@ -1055,9 +1056,16 @@ function screenStep2(){
 }
 function screenStep3(){
   const b=state.basic;
-  let z='<div class="f full"><label>酒店星级</label>'+chips(['不限','经济型','三星','四星','五星'],b.star,'star')+'</div>'+
-    '<div class="f"><label>单间夜单价上限（元，选填）</label><input type="number" placeholder="不限" value="'+(b.star==='不限'?'':b.priceCap)+'" '+(b.star==='不限'?'disabled':'')+' onchange="setPriceCap(this.value)"><div class="tip">'+(b.star==='不限'?'不限星级，单价也不设上限':'该星级参考均价 '+fmt(starAvg(b.star))+' 元/间（按目的地 '+(cityFactor()>=1.2?'一线':cityFactor()>=0.95?'热门':cityFactor()>=0.85?'普通':'县城/偏远')+' 消费水平估算）')+'</div></div>'+
-    '<div class="f"><label>两者冲突时</label>'+chips(['价格优先','星级优先'],b.conflict==='price'?'价格优先':'星级优先','conflictLabel')+'</div>'+
+  const friends=b.stayMode==='friends';
+  let z='<div class="f full"><label>住宿安排</label><div class="chips">'+
+    '<button class="chip '+(!friends?'on':'')+'" onclick="setBasic(\'stayMode\',\'hotel\')">订酒店</button>'+
+    '<button class="chip '+(friends?'on':'')+'" onclick="setBasic(\'stayMode\',\'friends\')">你不管（住朋友家 / 亲戚家）</button>'+
+    '</div></div>'+
+    (friends
+      ? '<div class="f full"><div class="mini-note blue">住亲友家：不订酒店、不计房费，每天住哪由您和亲友商量；行程里仍会按城市安排当天路线。</div></div>'
+      : '<div class="f full"><label>酒店星级</label>'+chips(['不限','经济型','三星','四星','五星'],b.star,'star')+'</div>')+
+    (friends?'':'<div class="f"><label>单间夜单价上限（元，选填）</label><input type="number" placeholder="不限" value="'+(b.star==='不限'?'':b.priceCap)+'" '+(b.star==='不限'?'disabled':'')+' onchange="setPriceCap(this.value)"><div class="tip">'+(b.star==='不限'?'不限星级，单价也不设上限':'该星级参考均价 '+fmt(starAvg(b.star))+' 元/间（按目的地 '+(cityFactor()>=1.2?'一线':cityFactor()>=0.95?'热门':cityFactor()>=0.85?'普通':'县城/偏远')+' 消费水平估算）')+'</div></div>')+
+    (friends?'':'<div class="f"><label>两者冲突时</label>'+chips(['价格优先','星级优先'],b.conflict==='price'?'价格优先':'星级优先','conflictLabel')+'</div>')+
     '<div class="f full"><label>出行年龄（可多选）</label><div class="chips">'+
       ['老年','中年','青年','小孩'].map(v=>'<button class="chip '+(b.ages.indexOf(v)>=0?'on':'')+'" onclick="toggleAge(\''+v+'\')">'+v+'</button>').join('')+
       '<button class="chip '+(b.ages.length===0?'on':'')+'" onclick="toggleAge(\'没想好\')">没想好</button></div></div>'+
