@@ -1297,7 +1297,12 @@ function timelineFromDay(d){
   const push=(text,road,cost)=>{tl.push([fmtClock(t),text,road||'',cost||'']);};
   (d.food||[]).filter(f=>/早/.test(f.meal||'')).forEach(f=>push('早餐 · '+f.name,'',f.perPerson?f.perPerson+' 元/人（估算）':''));
   if(d.transport&&(d.transport.detail||d.transport.mode)){
-    push('出发 · '+(d.transport.mode||'自驾'),d.transport.detail||'',d.transport.cost?('约 '+d.transport.cost+' 元（估算）'):'');
+    const parts=String(d.transport.detail||'').split(/[；;。]/).map(s=>s.trim()).filter(Boolean);
+    if(!parts.length) parts.push('');
+    parts.forEach((part,idx)=>{
+      push((idx===0?'出发 · ':'继续 · ')+(d.transport.mode||'自驾'),part,idx===0&&d.transport.cost?('约 '+d.transport.cost+' 元（估算）'):'');
+      if(idx>0) t+=15;
+    });
     t+=Math.min(330,Math.round((Number(d.transport.hours)||1)*60));
   }
   (d.stops||[]).forEach(s=>{
