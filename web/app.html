@@ -1437,7 +1437,42 @@ function doHome(){
   closeDialog();
   location.replace('/travel-guide/app?fresh='+Date.now());
 }
-function applyAdvice(){closeDialog();showDialog('已按建议调整','预算和行程已按上面的分析同步更新，您可以继续提下一个问题。',[{label:'知道了',fn:'closeDialog()'}]);}
+async function addOneDayThenRegenerate(raw){
+  const b=state.basic;
+  b.days=Math.min(30,Number(b.days)+1);
+  b.end=addDays(b.start,b.days-1);
+  const last=state.days[state.days.length-1];
+  const base=last?JSON.parse(JSON.stringify(last)):{title:'新增一天',tl:[],spots:'',food:'',wx:'',hotel:''};
+  base.idx=b.days;
+  base.title='新增一天（待安排）';
+  base.tl=[];
+  state.days.push(base);
+  if(state.generated){
+    await modifyWithAi('行程增加到 '+b.days+' 天：'+raw+'。请新增第 '+b.days+' 天的安排，并保持其它天不变。');
+  }else{
+    render();
+    showDialog('已增加一天','总天数已改为 '+b.days+' 天，结束日期同步调整。点「看行程」会按新天数重新生成。',[{label:'知道了',fn:'closeDialog()'}]);
+  }
+}
+function applyCampingChange(){
+  const b=state.basic;
+  const maxN=Math.max(1,nights()-1);
+  b.camp='partial';
+  b.campMax=Math.min(2,maxN);
+  b.campRun=Math.min(1,b.campMax);
+  b.campNightsAuto=false;
+  render();
+  showDialog('已改为部分夜晚露营',
+    '露营方式改为「部分夜晚」，共 <b>'+b.campMax+' 晚</b>，连续最多 '+b.campRun+' 晚；住宿与预算已按露营重算。',
+    [{label:'重新生成行程',fn:'closeDialog();regenerateAll()'},{label:'先这样',ghost:true,fn:'closeDialog()'}]);
+}
+function regenerateAll(){
+  state.generated=false;
+  genStarted=false;
+  genPaused=false;
+  render();
+  setTimeout(generateTrip,50);
+}
 function isBookingText(text){
   const hasTopic=/(航班|机票|车次|高铁|动车|火车|酒店|民宿|客栈)/.test(text);
   const hasDetail=/(\d{1,2}[:：]\d{2}|G\d+|MU\d+|CA\d+|CZ\d+|HO\d+|¥|\d+\s*元|\d+\s*晚|每晚)/i.test(text);
@@ -1549,15 +1584,15 @@ function submitMod(){
   else if(/慢|松|晚点/.test(raw)){state.days.forEach(d=>{d.tl=d.tl.map(x=>{const m=String(x[0]).match(/^(\d{2}):(\d{2})/);return m?[String(Math.min(23,parseInt(m[1],10)+1)).padStart(2,'0')+':'+m[2],x[1],x[2],x[3]]:x;});});lines.push('每天的出发和游玩时间整体后移 1 小时');}
   else if(/拆|第\s*5|590/.test(raw)){state.days[4].title='敦煌 → 嘉峪关（住一晚）';state.days[4].hotel='嘉峪关市区 · 舒适酒店（近关城）';lines.push('第 5 天改为「敦煌 → 嘉峪关住一晚」');lines.push('张掖顺延到次日，住宿与车程已重算');}
   else if(/便宜|省|降/.test(raw)){state.basic.priceCap=Math.max(200,Number(state.basic.priceCap||380)-80);state.basic.priceCapAuto=false;lines.push('单间夜单价上限下调 80 元');lines.push('住宿预算与总预算已重算');}
-  else if(/多一天|加一天|延长/.test(raw)){advice='加一天需要同时调整结束日期，这会改变每天的安排。<br>建议：第 1 步把天数改成 8 天，我再把第 5 天拆成两天，这样每天都不会太赶。';}
-  else if(/露营/.test(raw)){advice='露营选项在第 2 步，只有自驾时才会出现：可选「部分夜晚 / 全程 / 都可以」，晚数范围随出行天数联动（7 天最多露营 5 晚），优先地点可多选。<br>要不要我现在帮您改成部分夜晚、露营 2 晚？';}
+  else if(/多一天|加一天|延长/.test(raw)){inp.value='';inp.style.height='';addOneDayThenRegenerate(raw);return;}
+  else if(/露营/.test(raw)){inp.value='';inp.style.height='';applyCampingChange();return;}
   else{inp.value='';inp.style.height='';queueChange(raw);return;}
   inp.value='';inp.style.height='';
   render();
   if(lines.length){
     showDialog('已按您的要求调整',lines.map(x=>'· '+x).join('<br>')+'<br><br>表格和预算已经同步更新。',[{label:'知道了',fn:'closeDialog()'}]);
   }else{
-    showDialog('我的建议',advice,[{label:'按这个改行程',fn:'applyAdvice()'},{label:'先不改',ghost:true,fn:'closeDialog()'}]);
+    queueChange(raw);
   }
 }
 document.addEventListener('blur',e=>{
