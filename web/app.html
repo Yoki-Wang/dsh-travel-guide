@@ -1559,7 +1559,7 @@ function downloadRoadbook(){
   a.href=url;a.download=title+'.html';document.body.appendChild(a);a.click();a.remove();
   setTimeout(()=>URL.revokeObjectURL(url),8000);
   showDialog('已开始下载',
-    '行程文件：<b>'+esc(title)+'.html</b><br><br>用浏览器打开后可离线查看，按 <b>Ctrl+P</b> 就能另存为 PDF。',
+    '行程文件：<b>'+esc(title)+'.html</b><br><br>打开 html 文件，按 <b>“Ctrl+P”</b> 可保存为 PDF 文件。',
     [{label:'知道了',fn:'closeDialog()'}]);
 }
 function render(){
