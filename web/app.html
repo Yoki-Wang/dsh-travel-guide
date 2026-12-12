@@ -1326,7 +1326,19 @@ function timelineFromDay(d){
     t+=70;
   });
   if(d.stay&&(d.stay.name||d.stay.city)) push('入住 · '+(d.stay.name||d.stay.city),d.stay.reason||'',d.stay.pricePerRoom?d.stay.pricePerRoom+' 元/间（估算）':'');
-  return tl;
+  // 用户一开始说过「不要太晚」：夜宵/深夜条目直接丢掉，入住没写时间就压到 21:30
+  const lateNight=/不要太晚|别太晚|早点休息|不要熬夜|早睡|晚上别太晚/.test(String(state.basic.extra||''));
+  const limit=lateNight?21*60:22*60;
+  const cleaned=tl.filter(row=>{
+    if(lateNight&&/夜宵|宵夜|深夜|凌晨/.test(row[1])) return false;
+    const m=/^(\d{2}):(\d{2})$/.exec(row[0]);
+    if(!m) return true;
+    const minutes=Number(m[1])*60+Number(m[2]);
+    const isStay=/入住|住宿|酒店/.test(row[1]);
+    if(isStay&&minutes>limit){row[0]=fmtClock(limit);return true;}
+    return minutes<limit||!isStay;
+  });
+  return cleaned;
 }
 async function generateTrip(){
   if(genStarted) return;genStarted=true;
