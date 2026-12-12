@@ -318,7 +318,7 @@ table.tb tr:last-child th,table.tb tr:last-child td{border-bottom:none}
 .genbar{position:fixed;left:0;right:0;top:64px;z-index:70;display:flex;justify-content:center;pointer-events:none}
 .genbar .gmsg{pointer-events:auto;background:#FCEBDB;border:1px solid #EFC097;color:#8A3F0F;font-size:13px;padding:8px 16px;border-radius:999px;box-shadow:0 6px 18px rgba(200,110,50,.18)}
 .gen-links{margin-top:18px;display:flex;align-items:center;justify-content:center;gap:8px}
-.gen-link{background:none;border:0;padding:2px 4px;font-size:12px;color:var(--text-tertiary);text-decoration:underline;text-underline-offset:3px;cursor:pointer;transition:color .15s}
+.booking-tip{display:flex;gap:8px;align-items:flex-start;background:var(--info-100);border:1px solid rgba(91,127,166,.2);color:var(--info-700);font-size:13px;line-height:20px;padding:10px 14px;border-radius:12px;margin:0 0 16px}.gen-link{background:none;border:0;padding:2px 4px;font-size:12px;color:var(--text-tertiary);text-decoration:underline;text-underline-offset:3px;cursor:pointer;transition:color .15s}
 .gen-link:hover{color:var(--accent-700)}
 .gen-dot{color:var(--text-tertiary);font-size:12px}
 .genov-warn{margin:12px 0 0;padding:8px 12px;border-radius:10px;background:#FDF1E5;border:1px solid rgba(226,141,79,.35);color:#9A4A12;font-size:12.5px;line-height:20px}
@@ -1148,7 +1148,11 @@ function screenConfirm(){
   money.push(['餐饮（逐日加和）',m.food,m.foodNote],['门票（逐日加和）',m.tickets,m.ticketsNote]);
   if(m.photo)money.push(['旅拍',m.photo,m.photoNote]);
   money.push(['杂项（机动预留 10%）',m.misc,m.miscNote]);
-  return '<div class="sec-title">先来看看我为您规划行程吧~</div>'+
+  const bookingTip = p.kind === 'local'
+    ? '如果您已完成酒店的预定，可以在底部对话框内告诉我您酒店信息及价格，我可以对行程表进行更新。'
+    : '如果您已完成酒店和交通的预定，可以在底部对话框内告诉我您酒店信息、交通信息及价格，我可以对行程表进行更新。'
+  return '<div class="booking-tip">'+bookingTip+'</div>'+
+    '<div class="sec-title">先来看看我为您规划行程吧~</div>'+
     '<div class="sec-sub">'+b.to+' · '+b.days+' 天 · '+people()+' 人 · '+m.rooms+' 间房。有意见直接在页面底部告诉我。</div>'+
     (p.kind!=='local'?'<div class="travel-bar"><b>交通时刻：</b>'+p.label+' · '+p.seg+'。'+p.arr+' 抵达，首日行程已按这个到达时间安排；'+fmt(p.price)+' 元/人（估算）已计入下面的大交通。</div>':'')+
     '<div class="overview"><div class="card panel"><h3>路线速览 <small>每天怎么走、当晚住哪</small></h3>'+
@@ -1404,8 +1408,59 @@ function doHome(){
   location.replace('/travel-guide/app?fresh='+Date.now());
 }
 function applyAdvice(){closeDialog();showDialog('已按建议调整','预算和行程已按上面的分析同步更新，您可以继续提下一个问题。',[{label:'知道了',fn:'closeDialog()'}]);}
+function isBookingText(text){
+  const hasTopic=/(航班|机票|车次|高铁|动车|火车|酒店|民宿|客栈)/.test(text);
+  const hasDetail=/(\d{1,2}[:：]\d{2}|G\d+|MU\d+|CA\d+|CZ\d+|HO\d+|¥|\d+\s*元|\d+\s*晚|每晚)/i.test(text);
+  return hasTopic && hasDetail;
+}
+function applyBookingToItinerary(booking){
+  const d=state.days&&state.days[0];
+  if(d&&booking.arrTime){
+    d.tl=(d.tl||[]).filter(x=>!/抵达|出发/.test(String(x[1])));
+    d.tl.unshift([booking.arrTime,'抵达 · '+(booking.code||'已订交通'),'按您提供的预订信息','已订']);
+  }
+  if(d&&booking.hotelName){
+    d.hotel=booking.hotelName+(booking.pricePerNight?'（'+booking.pricePerNight+' 元/间）':'');
+  }
+  render();
+}
+async function adoptBooking(raw){
+  const ov=$('#genov'),text=$('#genovText'),warn=$('#genovWarn');
+  if(ov)ov.style.display='flex';
+  if(warn)warn.style.display='none';
+  if(text)text.innerHTML='正在核对您提供的交通 / 酒店信息…';
+  try{
+    const res=await fetch('/travel-guide/api/check-booking',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({
+      brief:Object.assign({},state.basic,{route:state.route}),
+      days:(state.days||[]).map(d=>({idx:d.idx,title:d.title,tl:(d.tl||[]).slice(0,3)})),
+      text:raw
+    })});
+    const data=await res.json();
+    if(!data||!data.ok) throw new Error((data&&data.error&&data.error.message)||'核对失败');
+    const booking=data.booking||{};
+    const label=[booking.type,booking.code,booking.depTime&&booking.arrTime?(booking.depTime+'→'+booking.arrTime):''].filter(Boolean).join(' ');
+    if(data.conflict){
+      if(text)text.innerHTML='交通与行程冲突，正在重新规划中……<br>已按您提供的预订信息重排行程，请稍候。';
+      state.basic.extra=(state.basic.extra?state.basic.extra+'；':'')+'已订交通：'+(label||raw.slice(0,40))+'（必须按此时间到达/出发），价格 '+(booking.price||'待定')+' 元。';
+      state.generated=false;genStarted=false;genPaused=false;
+      await generateTrip();
+      return;
+    }
+    applyBookingToItinerary(booking);
+    if(ov)ov.style.display='none';
+    showDialog('已按预订信息更新行程',
+      (label?'已记录交通：<b>'+esc(label)+'</b><br>':'')+
+      (booking.hotelName?'已记录酒店：<b>'+esc(booking.hotelName)+'</b>'+(booking.pricePerNight?'（'+booking.pricePerNight+' 元/晚）':'')+'<br>':'')+
+      (data.reason?esc(data.reason):'行程时间仍成立，未做重排。'),
+      [{label:'知道了',fn:'closeDialog()'}]);
+  }catch(err){
+    if(ov)ov.style.display='none';
+    showDialog('核对失败','没能核对这条预订信息：'+esc(err.message||'未知错误')+'。<br>您可以再试一次，或直接在第 1 步修改交通与日期。',[{label:'知道了',fn:'closeDialog()'}]);
+  }
+}
 function submitMod(){
   const inp=$('#modInput'),raw=(inp.value||'').trim();if(!raw)return;
+  if(isBookingText(raw)){inp.value='';inp.style.height='';adoptBooking(raw);return;}
   const lines=[];let advice='';
   const p=bigPlan();
   if(/火车|高铁|车次/.test(raw)){state.basic.big='train';lines.push('大交通改为火车 / 高铁（示意车次 '+p.code+'，实际以购票页为准）');lines.push('首日只安排晚餐和入住');}
