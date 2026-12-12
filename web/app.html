@@ -1465,7 +1465,7 @@ function renderPrint(){
     const cn=campNights(),isCamp=cn>0&&d.idx<=cn;
     const lodge=first?(p.firstLodge||d.hotel):(isCamp?('露营 · '+campName()):d.hotel);
     rows+='<tr class="seg"><td class="tm">住</td><td colspan="2">'+esc(lodge)+'</td></tr>';
-    if(b.photo===true&&d.idx===4)rows+='<tr class="seg"><td class="tm">拍</td><td colspan="2">旅拍跟拍半天（含 20 张精修） · 800 元（估算）</td></tr>';
+    if(b.photo===true&&d.idx===Math.max(1,Math.ceil(state.basic.days/2)))rows+='<tr class="seg"><td class="tm">拍</td><td colspan="2">旅拍跟拍半天（含 20 张精修） · 800 元（估算）</td></tr>';
     out.push('<div><table class="pd"><colgroup><col style="width:86px"><col><col style="width:150px"></colgroup>'+
       '<tr><th colspan="2">'+cnDay(d.idx)+' · '+esc(first&&fp?fp.title:d.title)+'</th><td>'+cnDate(addDays(b.start,d.idx-1))+'</td></tr>'+
       '<tr><th>天气</th><td colspan="2">'+d.wx+'</td></tr>'+
