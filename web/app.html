@@ -1473,6 +1473,38 @@ async function adoptBooking(raw){
     showDialog('核对失败','没能核对这条预订信息：'+esc(err.message||'未知错误')+'。<br>您可以再试一次，或直接在第 1 步修改交通与日期。',[{label:'知道了',fn:'closeDialog()'}]);
   }
 }
+async function modifyWithAi(raw){
+  const ov=$('#genov'),text=$('#genovText'),warn=$('#genovWarn');
+  if(ov)ov.style.display='flex';
+  if(warn)warn.style.display='none';
+  if(text)text.innerHTML='正在按您的要求修改行程…<br>通常需要几十秒，请稍候。';
+  try{
+    const res=await fetch('/travel-guide/api/modify',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({
+      brief:Object.assign({},state.basic,{route:state.route}),
+      days:(state.days||[]).map(d=>({title:d.title,wx:d.wx,hotel:d.hotel,spots:d.spots,food:d.food,tl:d.tl})),
+      instruction:raw
+    })});
+    const data=await res.json();
+    if(!data||!data.ok||!Array.isArray(data.days)||data.days.length!==state.days.length) throw new Error((data&&data.error&&data.error.message)||'修改失败');
+    state.days=state.days.map((d,i)=>{
+      const nd=data.days[i]||{};
+      return Object.assign({},d,{
+        title:nd.title||d.title, wx:nd.wx||d.wx, hotel:nd.hotel||d.hotel,
+        spots:nd.spots||d.spots, food:nd.food||d.food,
+        tl:Array.isArray(nd.tl)&&nd.tl.length?nd.tl:d.tl,
+        carry:nd.carry||d.carry, why:nd.why||d.why
+      });
+    });
+    render();
+    if(ov)ov.style.display='none';
+    showDialog('已按您的要求调整',
+      (data.summary?esc(data.summary):'已经按您说的修改了行程。')+'<br><br>表格与预算已同步更新。',
+      [{label:'知道了',fn:'closeDialog()'}]);
+  }catch(err){
+    if(ov)ov.style.display='none';
+    showDialog('修改失败','没能按这条要求改行程：'+esc(err.message||'未知错误')+'。<br>您可以换个说法再试，或回到对应步骤手动修改。',[{label:'知道了',fn:'closeDialog()'}]);
+  }
+}
 function submitMod(){
   const inp=$('#modInput'),raw=(inp.value||'').trim();if(!raw)return;
   if(isBookingText(raw)){inp.value='';inp.style.height='';adoptBooking(raw);return;}
@@ -1486,7 +1518,7 @@ function submitMod(){
   else if(/便宜|省|降/.test(raw)){state.basic.priceCap=Math.max(200,Number(state.basic.priceCap||380)-80);state.basic.priceCapAuto=false;lines.push('单间夜单价上限下调 80 元');lines.push('住宿预算与总预算已重算');}
   else if(/多一天|加一天|延长/.test(raw)){advice='加一天需要同时调整结束日期，这会改变每天的安排。<br>建议：第 1 步把天数改成 8 天，我再把第 5 天拆成两天，这样每天都不会太赶。';}
   else if(/露营/.test(raw)){advice='露营选项在第 2 步，只有自驾时才会出现：可选「部分夜晚 / 全程 / 都可以」，晚数范围随出行天数联动（7 天最多露营 5 晚），优先地点可多选。<br>要不要我现在帮您改成部分夜晚、露营 2 晚？';}
-  else{advice='关于「'+esc(raw.slice(0,40))+'」：<br>这类问题我会先查资料再回答。目前离线数据没有覆盖，等接入联网后我会给出具体建议。<br>要不要先把这条记进「还有别的吗」里？';}
+  else{inp.value='';inp.style.height='';modifyWithAi(raw);return;}
   inp.value='';inp.style.height='';
   render();
   if(lines.length){
