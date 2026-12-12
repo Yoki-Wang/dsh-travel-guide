@@ -1172,7 +1172,7 @@ function screenConfirm(){
 }
 function screenPrintPreview(){
   return '<div class="sec-title">打印预览</div><div class="sec-sub">下面就是 A4 打印出来的样子。确认无误再打印。</div>'+
-    '<div class="prev-bar"><button class="btn" onclick="doPrint()">打印 / 导出 PDF</button><button class="btn btn-ghost" onclick="go(5)">返回修改</button>'+
+    '<div class="prev-bar"><button class="btn" onclick="doPrint()">打印 / 导出 PDF</button><button class="btn btn-ghost" onclick="downloadRoadbook()">下载行程文件</button><button class="btn btn-ghost" onclick="go(5)">返回修改</button>'+
     '<span class="spacer"></span><span class="prev-note">A4 纵向 · 票价与酒店价格为估算 · 班次为示意</span></div>'+
     '<div class="sheet-wrap"><div class="sheet" id="sheet"></div></div>';
 }
@@ -1542,6 +1542,26 @@ function renderPrint(){
   return out.join('');
 }
 function doPrint(){const s=$('#sheet');if(s)s.innerHTML=renderPrint();setTimeout(()=>window.print(),150);}
+function downloadRoadbook(){
+  const sheet=$('#sheet');
+  if(!sheet||!sheet.innerHTML.trim()){showDialog('还没有可下载的内容','请先生成行程并进入打印预览。',[{label:'知道了',fn:'closeDialog()'}]);return;}
+  const styleEl=document.querySelector('style');
+  const style=styleEl?styleEl.textContent:'';
+  const safeName=String(state.basic.to||'行程').replace(/[\\/:*?"<>|\s]+/g,'-').slice(0,30);
+  const title='即刻出发-'+safeName+'-'+state.basic.days+'天';
+  const html='<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><title>'+esc(title)+'</title>'+
+    '<style>'+style+'</style>'+
+    '<style>body{background:#E7E3DB;margin:0;padding:24px 0}.sheet{margin:0 auto}</style>'+
+    '</head><body><div class="sheet">'+sheet.innerHTML+'</div></body></html>';
+  const blob=new Blob([html],{type:'text/html;charset=utf-8'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');
+  a.href=url;a.download=title+'.html';document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),8000);
+  showDialog('已开始下载',
+    '行程文件：<b>'+esc(title)+'.html</b><br><br>用浏览器打开后可离线查看，按 <b>Ctrl+P</b> 就能另存为 PDF。',
+    [{label:'知道了',fn:'closeDialog()'}]);
+}
 function render(){
   renderRoute();
   const map={0:screenHome,1:screenStep1,2:screenStep2,3:screenStep3,4:screenStep4,5:screenConfirm,6:screenPrintPreview};
@@ -1553,7 +1573,7 @@ function render(){
     qb.style.display=(state.step===5||state.step===6)?'flex':'none';
     qb.classList.toggle('on-print', state.step===6);
     qb.innerHTML = state.step===6
-      ? '<button class="btn btn-ghost" onclick="go(5)">返回修改</button><button class="btn" onclick="doPrint()">打印 / 导出 PDF</button>'
+      ? '<button class="btn btn-ghost" onclick="go(5)">返回修改</button><button class="btn btn-ghost" onclick="downloadRoadbook()">下载行程文件</button><button class="btn" onclick="doPrint()">打印 / 导出 PDF</button>'
       : '<button class="btn" onclick="go(6)">确认，看打印预览 →</button><button class="btn btn-ghost" onclick="go(4)">返回改条件</button>';
   }
   $('#modbar').style.display=state.step===5?'block':'none';
