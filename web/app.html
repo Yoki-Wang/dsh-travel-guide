@@ -318,7 +318,9 @@ table.tb tr:last-child th,table.tb tr:last-child td{border-bottom:none}
 .genbar{position:fixed;left:0;right:0;top:64px;z-index:70;display:flex;justify-content:center;pointer-events:none}
 .genbar .gmsg{pointer-events:auto;background:#FCEBDB;border:1px solid #EFC097;color:#8A3F0F;font-size:13px;padding:8px 16px;border-radius:999px;box-shadow:0 6px 18px rgba(200,110,50,.18)}
 .gen-links{margin-top:18px;display:flex;align-items:center;justify-content:center;gap:8px}
-.booking-tip{display:flex;gap:8px;align-items:flex-start;background:var(--info-100);border:1px solid rgba(91,127,166,.2);color:var(--info-700);font-size:13px;line-height:20px;padding:10px 14px;border-radius:12px;margin:0 0 16px}.gen-link{background:none;border:0;padding:2px 4px;font-size:12px;color:var(--text-tertiary);text-decoration:underline;text-underline-offset:3px;cursor:pointer;transition:color .15s}
+.booking-tip{display:flex;gap:10px;align-items:flex-start;background:#FDF2E9;border:1px solid #F3CFAF;color:#8A4A1D;font-size:15px;line-height:24px;padding:14px 18px;border-radius:14px;margin:0 0 18px;box-shadow:0 2px 10px rgba(200,110,50,.08)}
+.booking-tip .bt-ic{font-size:18px;line-height:24px}
+.booking-tip b{color:#7A3208;font-weight:700}.gen-link{background:none;border:0;padding:2px 4px;font-size:12px;color:var(--text-tertiary);text-decoration:underline;text-underline-offset:3px;cursor:pointer;transition:color .15s}
 .gen-link:hover{color:var(--accent-700)}
 .gen-dot{color:var(--text-tertiary);font-size:12px}
 .genov-warn{margin:12px 0 0;padding:8px 12px;border-radius:10px;background:#FDF1E5;border:1px solid rgba(226,141,79,.35);color:#9A4A12;font-size:12.5px;line-height:20px}
@@ -1149,9 +1151,9 @@ function screenConfirm(){
   if(m.photo)money.push(['旅拍',m.photo,m.photoNote]);
   money.push(['杂项（机动预留 10%）',m.misc,m.miscNote]);
   const bookingTip = p.kind === 'local'
-    ? '如果您已完成酒店的预定，可以在底部对话框内告诉我您酒店信息及价格，我可以对行程表进行更新。'
-    : '如果您已完成酒店和交通的预定，可以在底部对话框内告诉我您酒店信息、交通信息及价格，我可以对行程表进行更新。'
-  return '<div class="booking-tip">'+bookingTip+'</div>'+
+    ? '如果您已完成酒店的预定，可以在底部对话框内告诉我您<b>酒店信息及价格</b>，我可以对行程表进行更新。'
+    : '如果您已完成酒店和交通的预定，可以在底部对话框内告诉我您<b>酒店信息、交通信息及价格</b>，我可以对行程表进行更新。'
+  return '<div class="booking-tip"><span class="bt-ic">💡</span><span>'+bookingTip+'</span></div>'+
     '<div class="sec-title">先来看看我为您规划行程吧~</div>'+
     '<div class="sec-sub">'+b.to+' · '+b.days+' 天 · '+people()+' 人 · '+m.rooms+' 间房。有意见直接在页面底部告诉我。</div>'+
     (p.kind!=='local'?'<div class="travel-bar"><b>交通时刻：</b>'+p.label+' · '+p.seg+'。'+p.arr+' 抵达，首日行程已按这个到达时间安排；'+fmt(p.price)+' 元/人（估算）已计入下面的大交通。</div>':'')+
